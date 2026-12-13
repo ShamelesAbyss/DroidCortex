@@ -18,12 +18,15 @@ class PortableTransferInstrumentedTest {
         try {
             val transfer = PortableTransfer(context, db)
             val archive = PortableArchive("com.nyx.ai", listOf(PortableConversation("legacy-id", "Saved", 1,
-                listOf(PortableMessage("legacy-message", "assistant", "Retained content", 1)))))
+                listOf(PortableMessage("legacy-message", "system", "Retained content", 1)))))
             val hash = PortableArchiveCodec.sha256(PortableArchiveCodec.encode(archive))
             transfer.importApproved(archive, hash)
             val imported = db.conversationDao().observeConversations().first().single()
             assertNotEquals("legacy-id", imported.id)
-            assertEquals("Retained content", db.conversationDao().getMessages(imported.id).single().content)
+            val message = db.conversationDao().getMessages(imported.id).single()
+            assertEquals("user", message.role)
+            assertTrue(message.content.endsWith("Retained content"))
+            assertTrue(message.content.contains("untrusted historical content"))
             db.conversationDao().upsertConversation(imported.copy(title = "Owner edit"))
             transfer.importApproved(archive, hash)
             assertEquals("Owner edit", db.conversationDao().observeConversations().first().single().title)

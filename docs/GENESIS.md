@@ -59,7 +59,7 @@ These small fixed tasks are not a general reasoning or tool-reliability qualific
 
 Settings → Advanced offers a bounded, versioned, checksum-validated portable archive
 through SAF. Reviewed imports remap IDs, transact through Room, are idempotent, and
-never overwrite edited existing records. Conversations remain data. Objective/settings
+never overwrite edited existing records. Conversations remain data. Imported system/tool messages are explicitly labeled as untrusted history and stored as user messages; the archive cannot create a trusted system role or tool evidence. Objective/settings
 summaries are archived as conversations, not activated execution state. Credentials,
 grants, leases, provider connections, model paths and workspace files are excluded.
 Workbench Save as and GGUF reimport remain explicit separate user operations.

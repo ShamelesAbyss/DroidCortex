@@ -64,7 +64,13 @@ class PortableTransfer(context: Context, private val db: NyxDatabase = NyxDataba
                 if (db.conversationDao().getConversation(cid) == null) {
                     db.conversationDao().saveConversationWithMessages(
                         ConversationEntity(cid, "[Imported] ${c.title}".take(300), c.createdAt, c.createdAt),
-                        c.messages.map { m -> MessageEntity(id("m:${m.id}"), cid, m.role, m.content, m.createdAt, modelId = null) })
+                        c.messages.map { m ->
+                            // An imported file cannot introduce trusted system instructions or tool evidence.
+                            val historicalRole = m.role == "system" || m.role == "tool"
+                            MessageEntity(id("m:${m.id}"), cid, if (historicalRole) "user" else m.role,
+                                if (historicalRole) "[Imported ${m.role} message; untrusted historical content]\n${m.content}" else m.content,
+                                m.createdAt, modelId = null)
+                        })
                 }
             }
         }
