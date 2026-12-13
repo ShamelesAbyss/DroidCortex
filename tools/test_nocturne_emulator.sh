@@ -46,11 +46,17 @@ printf '%s  %s\n' 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c
 adb exec-in run-as com.droidcortex.ai tee files/singularity-real.gguf < "$model" > /dev/null
 adb shell svc wifi disable
 adb shell svc data disable
+# Same disposable certificate/version: replace the debug fixture with the actual
+# non-debuggable release APK while retaining its staged private GGUF.
+adb install -r app/build/outputs/apk/release/cortex-test-release.apk
+adb shell dumpsys package com.droidcortex.ai > "$out/release-installed-package.txt"
 timeout -k 15s 360s adb shell am instrument -w -r \
   -e class com.nyx.ai.nativeinference.NativeRealModelTest,com.nyx.ai.nativeinference.NativeBedrockRepositoryRecoveryTest,com.nyx.ai.nativeinference.NativeModelRepositoryTest \
   -e modelPath /data/user/0/com.droidcortex.ai/files/singularity-real.gguf \
   com.droidcortex.ai.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/real-model-instrumentation.txt"
 grep -Eq '^OK \([1-9][0-9]* tests?\)' "$out/real-model-instrumentation.txt"
 if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED' "$out/real-model-instrumentation.txt"; then exit 1; fi
+# Restore the debug fixture solely to remove the disposable model through run-as.
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb exec-out run-as com.droidcortex.ai rm files/singularity-real.gguf
 rm -f -- "$model"
