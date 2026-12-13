@@ -8,8 +8,11 @@ on:
       - 'app/src/main/java/com/nyx/ai/ui/prism/**'
       - 'app/src/androidTest/java/com/nyx/ai/ui/prism/**'
       - tools/test_nocturne_emulator.sh
+      - 'app/src/main/java/com/nyx/ai/nativeinference/**'
+      - 'app/src/main/java/com/nyx/ai/performance/**'
+      - 'app/src/androidTest/java/com/nyx/ai/nativeinference/**'
   push:
-    branches: ['operation-nocturne/emulator-qualification', 'codex/operation-singularity']
+    branches: ['operation-nocturne/emulator-qualification']
 permissions:
   contents: read
 jobs:
