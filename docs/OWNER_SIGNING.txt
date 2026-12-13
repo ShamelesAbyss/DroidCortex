@@ -1,0 +1,114 @@
+DROIDCORTEX OWNER-ONLY SIGNING INSTRUCTIONS — PREPARED, NOT EXECUTED
+
+Do not run until DroidCortex and its permanent identity are explicitly approved.
+These commands are for the owner's trusted Windows machine only. No key is generated
+by this chat. Never send passwords, keystore bytes, Base64 or recovery material to an
+agent. Use JDK keytool from a verified installation. Do not use the old NYX alias/key
+as a basis for a silently substituted identity.
+
+1. Owner generates the new permanent PKCS12 key
+
+Open PowerShell locally. Select an owner-controlled directory outside repositories,
+agent workspaces and automatic cloud sync; keep its underlying disk encrypted.
+Run the following interactively. Keytool will prompt for the keystore password and
+certificate identity; choose/store the password privately in your password manager.
+PKCS12 normally uses the same key and store password. No -storepass/-keypass argument
+is used. A 100-year validity is chosen for long-term Android signing; inspect the
+actual resulting certificate dates before accepting it.
+
+$signingRoot = Read-Host 'Absolute owner-controlled signing directory'
+if (-not [IO.Path]::IsPathFullyQualified($signingRoot)) { throw 'Use an absolute path.' }
+if (-not (Test-Path -LiteralPath $signingRoot)) {
+    New-Item -ItemType Directory -Path $signingRoot -ErrorAction Stop | Out-Null
+}
+$signingRoot = (Resolve-Path -LiteralPath $signingRoot).Path
+$ownerIdentity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+& icacls.exe $signingRoot /inheritance:r /grant:r "${ownerIdentity}:(OI)(CI)F" 'SYSTEM:(OI)(CI)F'
+if ($LASTEXITCODE -ne 0) { throw 'Failed to restrict signing directory permissions.' }
+$cortexStore = Join-Path $signingRoot 'droidcortex-release.p12'
+if (Test-Path -LiteralPath $cortexStore) { throw 'Existing key: stop; never overwrite or regenerate.' }
+& keytool -genkeypair -keystore $cortexStore -storetype PKCS12 -alias droidcortex-release `
+    -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 36500
+if ($LASTEXITCODE -ne 0) { throw 'Key generation failed; inspect locally before retrying.' }
+& keytool -list -v -keystore $cortexStore -storetype PKCS12 -alias droidcortex-release
+if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect permanent identity.' }
+
+Confirm PrivateKeyEntry, the expected alias/algorithm and certificate validity dates.
+Record the SHA-256 certificate fingerprint as PUBLIC metadata. A .p12 file checksum
+is not the certificate fingerprint; do not confuse the two.
+
+2. Export only the public certificate and prove private-entry usability
+
+$cortexCert = Join-Path $signingRoot 'droidcortex-release-public.der'
+$cortexProof = Join-Path $signingRoot 'droidcortex-local-proof.csr'
+if ((Test-Path -LiteralPath $cortexCert) -or (Test-Path -LiteralPath $cortexProof)) {
+    throw 'Existing proof files: inspect locally rather than overwrite.'
+}
+& keytool -exportcert -keystore $cortexStore -storetype PKCS12 `
+    -alias droidcortex-release -file $cortexCert
+if ($LASTEXITCODE -ne 0) { throw 'Public certificate export failed.' }
+Get-FileHash -Algorithm SHA256 -LiteralPath $cortexCert
+& keytool -certreq -keystore $cortexStore -storetype PKCS12 `
+    -alias droidcortex-release -file $cortexProof
+if ($LASTEXITCODE -ne 0) { throw 'Private signing-entry proof failed.' }
+
+The DER hash must equal keytool's SHA-256 certificate fingerprint after formatting
+normalization. The DER and CSR contain public data; neither is a private-key backup.
+Do not assume this proof verifies Android APK signing/alignment. Later, use pinned
+Android Build Tools apksigner to sign an approved test artifact locally, verify its
+certificate and signature, and check the exact artifact against its manifest/hash.
+
+3. Make encrypted offline backups and test restoration
+
+Use a verified age installation obtained through its official project. Encryption
+prompts interactively for a separate backup passphrase; retain that in your password
+manager. Keep at least two encrypted copies on separate offline media/locations.
+Do not place the sole backup password only beside the backup media.
+
+$backupRoot = (Resolve-Path -LiteralPath (Read-Host 'Existing offline backup directory')).Path
+$encryptedBackup = Join-Path $backupRoot 'droidcortex-release.p12.age'
+if (Test-Path -LiteralPath $encryptedBackup) { throw 'Backup exists; do not overwrite.' }
+& age -p -o $encryptedBackup $cortexStore
+if ($LASTEXITCODE -ne 0) { throw 'Encrypted backup failed.' }
+Get-FileHash -Algorithm SHA256 -LiteralPath $encryptedBackup
+
+Copy only the encrypted file to the second owner-selected offline location; compare
+its SHA-256 there. Perform a restore drill into a new access-restricted directory
+on an encrypted disk. No agent should operate this drill or see its passwords.
+
+$restoreRoot = (Resolve-Path -LiteralPath (Read-Host 'Existing restricted restore-test directory')).Path
+$restoredStore = Join-Path $restoreRoot 'droidcortex-restore-test.p12'
+if (Test-Path -LiteralPath $restoredStore) { throw 'Restore target exists.' }
+& age -d -o $restoredStore $encryptedBackup
+if ($LASTEXITCODE -ne 0) { throw 'Backup decryption failed.' }
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $restoredStore).Hash -ne `
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $cortexStore).Hash) {
+    throw 'Restored keystore bytes differ.'
+}
+& keytool -list -v -keystore $restoredStore -storetype PKCS12 -alias droidcortex-release
+if ($LASTEXITCODE -ne 0) { throw 'Restored key cannot be read.' }
+
+Then repeat the local certificate/private-entry proof using the restored store and
+distinct public-output filenames; require the same pinned certificate fingerprint.
+Delete only the restore-test plaintext copy after confirming the two encrypted
+backups and permanent original exist. Ordinary deletion is not guaranteed secure
+erasure on an SSD, which is why the restore location must be on encrypted storage.
+
+4. Provision GitHub only after a separate owner-approved environment review
+
+The owner creates/reviews the successor's protected release environment with required
+review and administrator bypass disabled. No agent creates or modifies it now.
+If owner-local signing is sufficient, keep the production keystore off CI entirely.
+If protected CI signing is explicitly approved, the owner personally supplies the
+environment-scoped keystore and passwords directly through an approved local tool
+or GitHub Settings. Do not paste them into chat, a repository, logs, workflow inputs,
+command-line --body values, artifacts or an agent workspace. GitHub is an automation
+copy, never the only backup. Public certificate pinning and fail-closed verification
+must be implemented before signing a release.
+
+No publication, tag or application-ID change is authorized by these instructions.
+
+References:
+https://developer.android.com/studio/publish/app-signing
+https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn
+https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments

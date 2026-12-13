@@ -1139,10 +1139,10 @@ private fun AppHeader(tab: String, connected: Boolean, model: String, endpoint: 
         Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(painter = painterResource(R.drawable.nyx_launcher), contentDescription = "NYX brand mark", modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)))
+        Image(painter = painterResource(R.drawable.cortex_mark), contentDescription = "DroidCortex brand mark", modifier = Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)))
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            Text("NYX", fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = TextMain)
+            Text("DroidCortex", fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = TextMain)
             Text(tab.uppercase(Locale.ROOT), fontSize = 10.sp, color = TextMuted, letterSpacing = 1.4.sp)
         }
         Box(Modifier.size(8.dp).clip(CircleShape).background(if (connected) Green else TextMuted))

@@ -60,7 +60,7 @@ private val prismIcons = listOf(Icons.Rounded.ChatBubbleOutline, Icons.Rounded.M
                     }) { padding ->
                     Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                         if (expanded) NavigationRail(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).testTag("prism_rail"), containerColor = PrismSurface) {
-                            PrismText("NYX", color = PrismBrand, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                            PrismText("DroidCortex", color = PrismBrand, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                             PrismDestination.entries.forEachIndexed { index, section ->
                                 NavigationRailItem(selected = selected == index, onClick = { onSelect(index) },
                                     modifier = Modifier.testTag("prism_nav_${section.title}"),
@@ -71,7 +71,7 @@ private val prismIcons = listOf(Icons.Rounded.ChatBubbleOutline, Icons.Rounded.M
                         }
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Image(painterResource(R.drawable.nyx_launcher), "NYX Eclipse", Modifier.size(36.dp))
+                                Image(painterResource(R.drawable.cortex_mark), "DroidCortex neural cortex", Modifier.size(36.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     PrismText(destination.title, color = destination.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)

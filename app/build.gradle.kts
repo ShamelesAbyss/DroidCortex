@@ -12,12 +12,12 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.nyx.ai"
+        applicationId = "com.droidcortex.ai"
         minSdk = 26
         targetSdk = 37
         // Singularity development candidate; publishing and owner signing remain separate gates.
-        versionCode = 29
-        versionName = "0.11.0"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
         ndk { abiFilters += "arm64-v8a" }

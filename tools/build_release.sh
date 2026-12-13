@@ -6,7 +6,7 @@ export PYTHONDONTWRITEBYTECODE=1
 MODE=${1:---preflight}
 OUT=${2:-verification-output/candidate}
 SIGNING=${3:-}
-DISTRIBUTION_APK=app/build/outputs/apk/release/nyx-owner-release.apk
+DISTRIBUTION_APK=app/build/outputs/apk/release/cortex-test-release.apk
 if [[ "$SIGNING" != "" && "$SIGNING" != "--ci-ephemeral-signer" ]]; then
   echo 'Unknown signing scope; use established local debug signer by default.' >&2; exit 2
 fi
@@ -25,15 +25,15 @@ PY
   echo "Unsupported versionName for release packaging: $VERSION" >&2; exit 2;
 }
 TAG="v${VERSION}"
-DELIVERY_APK="NYX-${TAG}.apk"
-DELIVERY_TEST="NYX-${TAG}-androidTest.apk"
-SOURCE_ZIP="NYX-Source-${TAG}.zip"
+DELIVERY_APK="DroidCortex-${TAG}.apk"
+DELIVERY_TEST="DroidCortex-${TAG}-androidTest.apk"
+SOURCE_ZIP="DroidCortex-Source-${TAG}.zip"
 NOTES_FILE=${NYX_RELEASE_NOTES:-"RELEASE_NOTES_${TAG}.md"}
-NOTES_ASSET="NYX-${TAG}-RELEASE_NOTES.md"
+NOTES_ASSET="DroidCortex-${TAG}-RELEASE_NOTES.md"
 REPORT_FILE=${NYX_IMPLEMENTATION_REPORT:-}
-REPORT_ASSET="NYX-${TAG}-IMPLEMENTATION_REPORT.md"
-EVIDENCE_ASSET="NYX-${TAG}-VERIFICATION.zip"
-SUMS="NYX-${TAG}-SHA256SUMS.txt"
+REPORT_ASSET="DroidCortex-${TAG}-IMPLEMENTATION_REPORT.md"
+EVIDENCE_ASSET="DroidCortex-${TAG}-VERIFICATION.zip"
+SUMS="DroidCortex-${TAG}-SHA256SUMS.txt"
 
 preflight() {
   [[ -f "$NOTES_FILE" ]] || { echo "Missing release notes: $NOTES_FILE" >&2; exit 1; }
@@ -60,8 +60,8 @@ prepare_build_signer() {
       -keyalg RSA -keysize 2048 -storepass android -keypass android \
       -dname 'CN=NYX disposable verification key' -validity 2 >/dev/null 2>&1)
   else
-    export NYX_BUILD_KEYSTORE="$HOME/.android/debug.keystore"
-    [[ -s "$NYX_BUILD_KEYSTORE" ]] || { echo 'Existing NYX signing identity is missing; no replacement was generated.' >&2; exit 1; }
+    echo 'Production keys are owner-controlled; this build driver only permits explicit --ci-ephemeral-signer test builds.' >&2
+    exit 1
   fi
 }
 sign_release() {

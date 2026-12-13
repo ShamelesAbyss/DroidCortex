@@ -37,7 +37,16 @@ from typing import Sequence
 
 DEFAULT_GRADLE_FILE = Path(__file__).resolve().parents[1] / "app" / "build.gradle.kts"
 ROOT = DEFAULT_GRADLE_FILE.parents[1]
-ESTABLISHED_SIGNER = "aa188be93aff8afda48936af2ddc4ee3e9a02a0cc6b4607addb09c8dd3a6bb55"
+# Synthetic identity is used ONLY by self-tests. Production pin is owner-provisioned.
+ESTABLISHED_SIGNER = "0" * 64
+def production_signer(root):
+    pin = root / "signing/production-certificate.sha256"
+    if not pin.is_file():
+        raise CheckError("Owner production certificate is not configured; use explicit disposable CI verification only")
+    value = pin.read_text().strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", value) or value == ESTABLISHED_SIGNER:
+        raise CheckError("Invalid owner production certificate pin")
+    return value
 WRAPPER_SHA256 = "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13"
 GRADLE_SHA256 = "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
 VENDOR = "app/src/main/cpp/llama.cpp/"
@@ -413,8 +422,8 @@ def source_files(root: Path) -> list[str]:
 
 def check_repository(root: Path) -> None:
     configured = read_gradle_version(root / "app/build.gradle.kts")
-    require(configured.application_id == "com.nyx.ai",
-            "candidate applicationId must remain literal com.nyx.ai")
+    require(configured.application_id == "com.droidcortex.ai",
+            "candidate applicationId must remain literal com.droidcortex.ai")
     require(configured.version_code > 0,
             "candidate versionCode must be a positive literal integer")
     require(re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9.-]+)?", configured.version_name) is not None,
@@ -438,7 +447,7 @@ def check_repository(root: Path) -> None:
     require(funding["projects"][0]["licenses"] == ["spdx:Apache-2.0"], "funding license changed")
     files = source_files(root)
     print(
-        f"Repository gate PASS: com.nyx.ai / {configured.version_name} ({configured.version_code}); "
+        f"Repository gate PASS: com.droidcortex.ai / {configured.version_name} ({configured.version_code}); "
         f"wrapper/notices; {len(files)} safe source inputs"
     )
     print("Secret check scope: current first-party private-key/GitHub-token markers and all source paths; vendor content/history not scanned.")
@@ -451,9 +460,9 @@ def parse_badging(text: str, expected_version: str, expected_code: int, instrume
     package = re.findall(r"^package: name='([^']+)' versionCode='([^']*)' versionName='([^']*)'", text, re.M)
     require(len(package) == 1, "missing/ambiguous aapt2 package metadata")
     expected = (
-        ("com.nyx.ai.test", "", "")
+        ("com.droidcortex.ai.test", "", "")
         if instrumentation
-        else ("com.nyx.ai", str(expected_code), expected_version)
+        else ("com.droidcortex.ai", str(expected_code), expected_version)
     )
     # AGP's test APK does not inherit the app's version metadata; enforce identity
     # and target/instrumentation binding, not an invented test version guarantee.
@@ -519,7 +528,7 @@ def verify_artifacts(args: argparse.Namespace) -> None:
     configured = read_gradle_version(args.root / "app/build.gradle.kts")
     bt = args.sdk_root / "build-tools/36.0.0"
     objdump = args.sdk_root / "ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump"
-    expected = None if args.ci_ephemeral_signer else ESTABLISHED_SIGNER
+    expected = None if args.ci_ephemeral_signer else production_signer(args.root)
     signers = []
     for label, apk, instrumentation in (("app", args.apk, False), ("androidTest", args.android_test_apk, True)):
         require(apk.is_file() and not apk.is_symlink(), f"missing/nonregular APK: {apk}")
@@ -532,8 +541,8 @@ def verify_artifacts(args: argparse.Namespace) -> None:
         if instrumentation:
             manifest = tool([str(bt / "aapt2"), "dump", "xmltree", str(apk), "--file", "AndroidManifest.xml"],
                             args.report_dir / "androidTest-manifest.txt")
-            require(re.search(r'android:targetPackage[^\n]*="com\.nyx\.ai"', manifest) is not None,
-                    "instrumentation APK must target com.nyx.ai")
+            require(re.search(r'android:targetPackage[^\n]*="com\.droidcortex\.ai"', manifest) is not None,
+                    "instrumentation APK must target com.droidcortex.ai")
         signers.append(parse_signer(tool([str(bt / "apksigner"), "verify", "--verbose", "--print-certs", str(apk)],
                                         args.report_dir / f"{label}-signature.txt"), expected))
         tool([str(bt / "zipalign"), "-v", "-c", "-P", "16", "4", str(apk)], args.report_dir / f"{label}-zipalign.txt")
@@ -543,7 +552,7 @@ def verify_artifacts(args: argparse.Namespace) -> None:
                 library.write_bytes(archive.read(name))
                 tool([str(objdump), "-p", str(library)], args.report_dir / f"{label}-{Path(name).name}-elf.txt")
     require(signers[0] == signers[1], "app and instrumentation APK signers differ")
-    result = {"package": "com.nyx.ai", "versionCode": configured.version_code,
+    result = {"package": "com.droidcortex.ai", "versionCode": configured.version_code,
               "versionName": configured.version_name, "signerSha256": signers[0],
               "signingScope": "ephemeral CI verification only" if args.ci_ephemeral_signer else "established Android certificate, non-debuggable release variant",
               "androidRuntime": "UNVERIFIED", "apkSha256": sha256(args.apk.read_bytes()),
@@ -624,15 +633,15 @@ def self_test() -> None:
             return
         raise AssertionError("invalid fixture accepted: " + label)
 
-    badging = "package: name='com.nyx.ai' versionCode='27' versionName='0.9.3'\nsdkVersion:'26'\ntargetSdkVersion:'37'\n"
+    badging = "package: name='com.droidcortex.ai' versionCode='27' versionName='0.9.3'\nsdkVersion:'26'\ntargetSdkVersion:'37'\n"
     parse_badging(badging, "0.9.3", 27)
     rejected(lambda: parse_badging(badging + "application-debuggable\n", "0.9.3", 27), "debuggable distribution APK")
     parse_badging(badging.replace("sdkVersion:", "minSdkVersion:"), "0.9.3", 27)
-    parse_badging(badging.replace("name='com.nyx.ai' versionCode='27' versionName='0.9.3'",
-        "name='com.nyx.ai.test' versionCode='' versionName=''"), "0.9.3", 27, instrumentation=True)
+    parse_badging(badging.replace("name='com.droidcortex.ai' versionCode='27' versionName='0.9.3'",
+        "name='com.droidcortex.ai.test' versionCode='' versionName=''"), "0.9.3", 27, instrumentation=True)
     rejected(lambda: parse_badging(badging + "minSdkVersion:'26'\n", "0.9.3", 27), "ambiguous minimum SDK")
     rejected(lambda: parse_badging(badging.replace("versionCode='27'", "versionCode=''"), "0.9.3", 27), "missing app version")
-    for old, new in (("com.nyx.ai", "com.evil.ai"), ("'27'", "'26'"), ("'0.9.3'", "'0.9.2'"), ("'37'", "'36'")):
+    for old, new in (("com.droidcortex.ai", "com.evil.ai"), ("'27'", "'26'"), ("'0.9.3'", "'0.9.2'"), ("'37'", "'36'")):
         rejected(lambda old=old, new=new: parse_badging(badging.replace(old, new), "0.9.3", 27),
                  "wrong APK metadata " + new)
     signer = "Signer #1 certificate SHA-256 digest: " + ESTABLISHED_SIGNER + "\n"
@@ -689,7 +698,7 @@ def self_test() -> None:
             (root / name).write_bytes(name.encode())
         sums = root / "NYX-v0.9.3-SHA256SUMS.txt"
         sums.write_text("".join(f"{sha256((root / name).read_bytes())}  {name}\n" for name in names))
-        fixture_version = GradleVersion("0.9.3", 27, "com.nyx.ai")
+        fixture_version = GradleVersion("0.9.3", 27, "com.droidcortex.ai")
         verify_delivery(root, [], fixture_version)
         (root / names[0]).write_bytes(b"changed")
         rejected(lambda: verify_delivery(root, [], fixture_version), "changed delivery bytes")

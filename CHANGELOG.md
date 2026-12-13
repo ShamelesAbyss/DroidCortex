@@ -1,3 +1,12 @@
+# DroidCortex v1.0.0 — Genesis development candidate
+
+Application ID com.droidcortex.ai, versionCode 1. New install alongside NYX.
+Toolchain pins and ARM64/16 KiB requirements are retained. Build disposable test
+artifacts with `bash tools/build_release.sh --build NEW_OUT --ci-ephemeral-signer`.
+No production key is configured. See docs/GENESIS.md for current evidence.
+
+## Inherited NYX history (not current product acceptance)
+
 # v0.11.0 — Operation Singularity development candidate
 
 VersionCode 29. CPU thread changes reuse the resident model/context at a serialized

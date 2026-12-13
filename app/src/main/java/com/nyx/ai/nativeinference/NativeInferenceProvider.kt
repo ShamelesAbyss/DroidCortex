@@ -15,7 +15,7 @@ import org.json.JSONArray
 class NativeInferenceProvider(
     context: Context,
     override val id: String = "native-local",
-    override val displayName: String = "On-device GGUF",
+    override val displayName: String = "Cortex Engine · GGUF",
     private val generationOptions: NativeGenerationOptions = NativeGenerationOptions(),
 ) : InferenceProvider {
     private val repository = NativeModelRepository(context)

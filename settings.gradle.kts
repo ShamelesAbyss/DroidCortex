@@ -26,5 +26,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "NYX"
+rootProject.name = "DroidCortex"
 include(":app")

@@ -19,7 +19,7 @@ import javax.crypto.spec.GCMParameterSpec
  */
 class CredentialVault(context: Context) {
     private val directory = File(context.noBackupFilesDir, "credentials").apply { mkdirs() }
-    private val keyAlias = "com.nyx.ai.credentials.aes.v1"
+    private val keyAlias = "com.droidcortex.ai.credentials.aes.v1"
     private val keyStoreType = "AndroidKeyStore"
     private val transformation = "AES/GCM/NoPadding"
     private val ivLength = 12

@@ -12,9 +12,9 @@
     <application
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:label="NYX"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:label="DroidCortex AI"
+        android:icon="@mipmap/cortex_launcher"
+        android:roundIcon="@mipmap/cortex_launcher"
         android:theme="@style/Theme.Nyx"
         android:supportsRtl="true">
         <activity
