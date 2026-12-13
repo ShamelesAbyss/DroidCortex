@@ -38,7 +38,7 @@ from typing import Sequence
 DEFAULT_GRADLE_FILE = Path(__file__).resolve().parents[1] / "app" / "build.gradle.kts"
 ROOT = DEFAULT_GRADLE_FILE.parents[1]
 # Synthetic identity is used ONLY by self-tests. Production pin is owner-provisioned.
-ESTABLISHED_SIGNER = "0" * 64
+ESTABLISHED_SIGNER = "1" * 64
 def production_signer(root):
     pin = root / "signing/production-certificate.sha256"
     if not pin.is_file():
