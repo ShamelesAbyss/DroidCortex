@@ -43,7 +43,11 @@ curl --fail --silent --show-error --location --retry 1 --max-time 120 \
   --max-filesize 105454432 --proto '=https' --proto-redir '=https' \
   'https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_K_M.gguf?download=true' -o "$model"
 printf '%s  %s\n' 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d "$model" | sha256sum -c --strict
-adb exec-in run-as com.droidcortex.ai tee files/singularity-real.gguf < "$model" > /dev/null
+# exec-in provides no stdout reader: tee would block after its pipe fills.
+# Redirect on the device, preserve EOF with a non-PTY shell, and bound transfer.
+timeout -k 5s 90s adb shell -T "run-as com.droidcortex.ai sh -c 'cat > files/singularity-real.gguf'" < "$model"
+adb shell run-as com.droidcortex.ai sha256sum files/singularity-real.gguf | tee "$out/staged-model.sha256"
+grep -Fq 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d "$out/staged-model.sha256"
 adb shell svc wifi disable
 adb shell svc data disable
 # Same disposable certificate/version: replace the debug fixture with the actual
