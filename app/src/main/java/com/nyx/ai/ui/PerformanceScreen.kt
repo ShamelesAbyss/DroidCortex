@@ -252,7 +252,7 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle("CORTEX OBSERVATORY", "Offline trials, exact validators and redacted exports")
             if (calibration == null) {
-                Text("No calibration has been recorded. NYX is using the capability heuristic above.", color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("No calibration has been recorded. DroidCortex is using the capability heuristic above.", color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
             } else {
                 InfoRow("Model", calibration.modelPath.substringAfterLast('/'))
                 InfoRow("Best median", "${calibration.bestThreads} threads · ${formatRate(calibration.bestTokensPerSecond)} tokens/s")
@@ -272,7 +272,7 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
                             exportContext.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, report)
-                                putExtra(Intent.EXTRA_SUBJECT, "NYX native benchmark $format")
+                                putExtra(Intent.EXTRA_SUBJECT, "DroidCortex native benchmark $format")
                             }, "Export redacted benchmark"))
                         }) { Text("Export $format", fontSize = 11.sp) }
                     }
@@ -325,7 +325,7 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
             title = { Text("Run bounded native calibration?") },
             text = {
                 Text(
-                    "NYX will retune the resident model for a few thread counts and generate a very short fixed response each time. " +
+                    "DroidCortex will retune the resident model for a few thread counts and generate a very short fixed response each time. " +
                         "The trial budget is two minutes plus safe native cleanup, may warm the device, and temporarily interrupts chat until it finishes. " +
                         "It also runs four fixed arithmetic, instruction, extraction and JSON tasks with exact validators. No objective may be running. Results stay on this device until you export them."
                 )
@@ -348,7 +348,7 @@ private fun AcceleratorCard(capabilities: DeviceCapabilities) {
             InfoRow("GGUF backend", "CPU (llama.cpp) · active")
             Text(
                 "No GPU or NPU GGUF backend is bundled or verified. NNAPI/Vulkan feature presence does not mean arbitrary GGUF models are accelerated. " +
-                    "NYX keeps the ARM64 CPU path as the reliable fallback and does not require root, Play services, or vendor runtimes.",
+                    "DroidCortex keeps the ARM64 CPU path as the reliable fallback and does not require root, Play services, or vendor runtimes.",
                 color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp,
             )
         }

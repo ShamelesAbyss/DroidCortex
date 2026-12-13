@@ -178,7 +178,7 @@ class OllamaHostService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startForegroundSafely(text: String) {
-        val notification = buildNotification("NYX · Managed Ollama", text, progress = true)
+        val notification = buildNotification("DroidCortex · Managed Ollama", text, progress = true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -195,7 +195,7 @@ class OllamaHostService : Service() {
         runCatching {
             manager.notify(
                 NOTIFICATION_ID,
-                buildNotification("NYX · Managed Ollama", text, progress = true),
+                buildNotification("DroidCortex · Managed Ollama", text, progress = true),
             )
         }
     }
@@ -208,7 +208,7 @@ class OllamaHostService : Service() {
             manager.notify(
                 NOTIFICATION_ID,
                 buildNotification(
-                    title = "NYX · $label",
+                    title = "DroidCortex · $label",
                     text = text,
                     progress = state.status == OllamaServerStatus.STARTING,
                 ),
@@ -263,7 +263,7 @@ class OllamaHostService : Service() {
     private fun createChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(CHANNEL_ID, "Managed Ollama server", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Keeps a NYX-managed guest Ollama session alive while it starts or serves a local model"
+            description = "Keeps a DroidCortex-managed guest Ollama session alive while it starts or serves a local model"
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)

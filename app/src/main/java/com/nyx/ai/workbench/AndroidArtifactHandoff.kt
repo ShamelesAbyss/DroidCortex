@@ -35,7 +35,7 @@ object AndroidArtifactHandoff {
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.workbench.artifacts", file)
             Intent(Intent.ACTION_SEND).setType(record.format.mimeType)
                 .putExtra(Intent.EXTRA_STREAM, uri)
-                .apply { clipData = ClipData.newRawUri("Verified NYX artifact", uri) }
+                .apply { clipData = ClipData.newRawUri("Verified DroidCortex artifact", uri) }
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }

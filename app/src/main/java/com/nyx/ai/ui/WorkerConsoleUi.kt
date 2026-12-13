@@ -116,7 +116,7 @@ fun WorkerActivityPreview(
             Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (running) "NYX WORKING · ${activities.size} EVENTS" else "LAST ACTIVITY",
+                    if (running) "DroidCortex WORKING · ${activities.size} EVENTS" else "LAST ACTIVITY",
                     color = ConsoleViolet, fontSize = 9.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold,
                 )
                 Text(
@@ -284,7 +284,7 @@ fun WorkerConsoleDialog(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, exportText)
                         }
-                        context.startActivity(Intent.createChooser(send, "Share NYX worker log"))
+                        context.startActivity(Intent.createChooser(send, "Share DroidCortex worker log"))
                     },
                     modifier = Modifier.size(40.dp),
                 ) { Icon(Icons.Rounded.Share, "Share diagnostic log", tint = ConsoleViolet, modifier = Modifier.size(16.dp)) }

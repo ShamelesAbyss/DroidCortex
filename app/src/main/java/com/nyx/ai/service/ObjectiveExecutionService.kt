@@ -606,7 +606,7 @@ class ObjectiveExecutionService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("NYX · ${operations.current()?.title ?: "Objective"}")
+            .setContentTitle("DroidCortex · ${operations.current()?.title ?: "Objective"}")
             .setContentText(text.take(120))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -620,7 +620,7 @@ class ObjectiveExecutionService : Service() {
     private fun createChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(CHANNEL_ID, "Objective execution", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Shows when NYX is running an autonomous objective"
+            description = "Shows when DroidCortex is running an autonomous objective"
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
