@@ -81,6 +81,9 @@ The merged release commit must pass its own exact-source qualification; its run
 and final results are recorded in release provenance and the verification archive.
 Production signing changes the signature, not the independently compared qualified
 application payload. Emulator acceptance is not physical ARM64 performance.
+The complete six-asset packaging/checksum path is also rehearsed using a separate
+disposable synthetic identity and actual completed test evidence; no rehearsal
+key or APK is promoted or published.
 
 Paired Linux x86_64 host trials against inherited session behavior at NYX
 `633ba94` measured median thread transitions **58.868 → 0.026 ms**, TTFT

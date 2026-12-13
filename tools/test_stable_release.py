@@ -14,7 +14,7 @@ class QualificationPolicyTests(unittest.TestCase):
         source = 'a'*40
         data = {'id':123,'repository':{'full_name':release.REPO},'path':'.github/workflows/genesis.yml',
                 'event':'push','head_branch':'main','head_sha':source,'status':'completed','conclusion':'success'}
-        jobs = {'jobs':[{'name':'native','conclusion':'success'},{'name':'emulator','conclusion':'success'}]}
+        jobs = {'jobs':[{'name':name,'conclusion':'success'} for name in ['native','emulator','production-gates']]}
         release.check_run(data,jobs,source,'123')
         for key, value in [('event','pull_request'),('head_branch','genesis/cortex-engine'),
                            ('head_sha','b'*40),('conclusion','failure'),('path','.github/workflows/other.yml')]:

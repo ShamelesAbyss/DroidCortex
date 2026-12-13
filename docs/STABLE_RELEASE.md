@@ -27,7 +27,8 @@ Each main-push qualification builds the release variant and runs JVM, native hos
 and Android emulator tests with a disposable fixture identity.
 `cortex-unsigned-release` retains the original Gradle unsigned APK, its SHA-256,
 source commit/run ID, fixture certificate fingerprint and exact source archive.
-It contains no production key. Both jobs must succeed; PR, failed, canceled,
+It contains no production key. Native, Android and the complete synthetic packaging
+rehearsal jobs must succeed; PR, failed, canceled,
 other-repository and stale-source qualification runs fail the production gate.
 
 After committing the owner's public certificate pin, allow that exact main commit

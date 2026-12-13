@@ -18,7 +18,7 @@ android {
         manifestPlaceholders["cortexSourceSha"] = sourceSha
         minSdk = 26
         targetSdk = 37
-        // Singularity development candidate; publishing and owner signing remain separate gates.
+        // Genesis baseline; stable publication requires verified owner-controlled signing.
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

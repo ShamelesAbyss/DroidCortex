@@ -45,7 +45,8 @@ def check_run(data, jobs, source, run_id):
     require(data.get('head_sha') == source, 'Qualification does not cover this exact source')
     require(data.get('status') == 'completed' and data.get('conclusion') == 'success', 'Qualification is not successful')
     states = {job['name']: job.get('conclusion') for job in jobs['jobs']}
-    require(states == {'native': 'success', 'emulator': 'success'}, 'Both qualification jobs must pass')
+    require(states == {'native': 'success', 'emulator': 'success', 'production-gates': 'success'},
+            'Native, Android and production-packaging qualification jobs must pass')
 
 def preflight(run_id, out):
     require(re.fullmatch('[1-9][0-9]*', run_id), 'Invalid qualification run ID')
@@ -154,7 +155,9 @@ def package(inputs, apk, report, out):
                       physicalDeviceQualified=False, productionKeyBackupCustodian='Owner')
     write(out/f'DroidCortex-{TAG}-PROVENANCE.json', provenance)
     with zipfile.ZipFile(out/f'DroidCortex-{TAG}-VERIFICATION.zip','x',zipfile.ZIP_DEFLATED) as z:
-        for name, directory in [('android',android),('native',inputs/'native'),('production',report)]:
+        directories = [('android',android),('native',inputs/'native'),('production',report)]
+        if (inputs/'rehearsal').is_dir(): directories.append(('packaging-rehearsal',inputs/'rehearsal'))
+        for name, directory in directories:
             for file in sorted(directory.rglob('*')):
                 require(not file.is_symlink(), 'Symlink in evidence')
                 if file.is_file():

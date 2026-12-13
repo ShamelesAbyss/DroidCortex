@@ -10,6 +10,39 @@ concurrency:
   group: genesis-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  production-gates:
+    needs: [native, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned APK tools for the disposable packaging rehearsal
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - name: Download this run's qualified unsigned payload and completed test evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name cortex-unsigned-release --dir "$RUNNER_TEMP/cortex-rehearsal/unsigned"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name genesis-arm-translation-evidence --dir "$RUNNER_TEMP/cortex-rehearsal/android"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name cortex-native-evidence --dir "$RUNNER_TEMP/cortex-rehearsal/native"
+      - name: Rehearse the complete delivery with a disposable synthetic identity (never publish)
+        run: python3 tools/test_stable_package.py "$RUNNER_TEMP/cortex-rehearsal" | tee "$RUNNER_TEMP/stable-packaging-rehearsal.txt"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: production-gate-rehearsal-evidence
+          path: ${{ runner.temp }}/stable-packaging-rehearsal.txt
+          if-no-files-found: warn
+          retention-days: 30
   emulator:
     runs-on: ubuntu-24.04
     timeout-minutes: 55

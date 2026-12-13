@@ -62,7 +62,7 @@ The native CPU engine owns inference sessions through a bounded serialized worke
 | **Observatory** | Repeated checksum-identified trials, actual native prefill/decode counters, prefix reuse, sampling time, time to first token and observed process PSS. |
 | **Portable transfer** | Reviewed SAF archive imports with strict limits, checksums, transactional remapping, idempotence and preservation of existing edits. |
 
-[Genesis implementation record](docs/GENESIS.md) · [Native inference design](docs/NATIVE_INFERENCE.md) · [Full release notes](RELEASE_NOTES_v1.0.0.md)
+[Genesis implementation record](docs/GENESIS.md) · [Native inference design](docs/NATIVE_INFERENCE.md) · [Full release notes](RELEASE_NOTES_v1.0.0.md) · [Source security review](docs/GENESIS_SECURITY_REVIEW.md)
 
 Structured JSON and reasoning delimiters do **not** authorize native tool execution. Native schema/tool capability remains false pending explicit model, schema and permission qualification.
 

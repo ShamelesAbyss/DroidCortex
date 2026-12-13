@@ -75,7 +75,9 @@ jobs:
           gh run download "$CORTEX_QUALIFICATION_RUN" --repo "$GITHUB_REPOSITORY" --name cortex-unsigned-release --dir "$RUNNER_TEMP/cortex-input/unsigned"
           gh run download "$CORTEX_QUALIFICATION_RUN" --repo "$GITHUB_REPOSITORY" --name genesis-arm-translation-evidence --dir "$RUNNER_TEMP/cortex-input/android"
           gh run download "$CORTEX_QUALIFICATION_RUN" --repo "$GITHUB_REPOSITORY" --name cortex-native-evidence --dir "$RUNNER_TEMP/cortex-input/native"
+          gh run download "$CORTEX_QUALIFICATION_RUN" --repo "$GITHUB_REPOSITORY" --name production-gate-rehearsal-evidence --dir "$RUNNER_TEMP/cortex-input/rehearsal"
           python3 tools/stable_release.py validate-input --inputs "$RUNNER_TEMP/cortex-input/unsigned" --run-id "$CORTEX_QUALIFICATION_RUN"
+          grep -Fq STABLE_PACKAGING_REHEARSAL_PASS "$RUNNER_TEMP/cortex-input/rehearsal/stable-packaging-rehearsal.txt"
       - name: Verify owner private entry and sign the qualified release APK
         env:
           CORTEX_KEYSTORE_BASE64: ${{ secrets.CORTEX_KEYSTORE_BASE64 }}
