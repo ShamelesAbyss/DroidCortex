@@ -178,8 +178,9 @@ private fun LiveStateCard(capabilities: DeviceCapabilities) {
     Card(colors = CardDefaults.cardColors(containerColor = Surface1), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             SectionTitle("OBSERVED RESOURCE STATE", "Snapshot from the most recent refresh")
-            InfoRow("Battery", "${capabilities.batteryPercent}% · ${if (capabilities.charging) "charging" else "not charging"}")
+            InfoRow("Battery", "${capabilities.batteryPercent.takeIf { it in 0..100 }?.let { "$it%" } ?: "unknown"} · ${if (capabilities.charging) "charging" else "not charging"}")
             InfoRow("Thermal", capabilities.thermalLabel)
+            InfoRow("Battery saver", if (capabilities.batterySaver) "On · native thread safety ceiling active" else "Off")
             InfoRow("Memory", "${capabilities.availableRamMb} MB available of ${capabilities.totalRamMb} MB")
             InfoRow("Low-RAM flag", if (capabilities.lowRamDevice) "Android reports a low-RAM device" else "Not set")
             InfoRow("Native session", if (capabilities.isArm64) "ARM64 supported" else "ARM64 not reported")
@@ -198,6 +199,11 @@ private fun TuningCard(state: NyxState, vm: NyxViewModel) {
     Card(colors = CardDefaults.cardColors(containerColor = Surface1), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle("ADAPTIVE RUNTIME", "Effective values for this device and mode")
+            state.nativeStatus.timings?.let { measured ->
+                InfoRow("Last native prefill", "${measured.prefillTokens} evaluated · ${measured.reusedPromptTokens} reused · ${measured.prefillMicros / 1000.0} ms")
+                InfoRow("Last native decode", "${measured.decodedTokens} evaluated · ${measured.decodeMicros / 1000.0} ms")
+                InfoRow("Reusable KV positions", "${measured.cachedTokenPositions} token positions · not allocated bytes")
+            }
             InfoRow("Native threads", "${tuning.nativeThreads}${if (tuning.calibrated) " · calibrated" else " · heuristic"}")
             InfoRow("Autonomy concurrency", "${tuning.autonomyParallelism} worker${if (tuning.autonomyParallelism == 1) "" else "s"} maximum")
             InfoRow("Stream cadence", "${tuning.streamPublishIntervalMs} ms UI coalescing")
@@ -211,7 +217,7 @@ private fun TuningCard(state: NyxState, vm: NyxViewModel) {
             }
             if (performance.adaptiveThreads) {
                 Text(
-                    "A resident session keeps its existing thread count to avoid a hidden reload. Apply the new configuration only when idle.",
+                    "Observed governor thread policy is applied at the next native request boundary without reloading weights or interrupting a running request.",
                     color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp,
                 )
             }
@@ -244,12 +250,14 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
     )
     Card(colors = CardDefaults.cardColors(containerColor = Surface1), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle("HARDWARE CALIBRATION", "Opt-in, bounded, and stored locally")
+            SectionTitle("CORTEX OBSERVATORY", "Offline trials, exact validators and redacted exports")
             if (calibration == null) {
-                Text("No calibration has been recorded. NYX is using the capability heuristic above.", color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("No calibration has been recorded. DroidCortex is using the capability heuristic above.", color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
             } else {
                 InfoRow("Model", calibration.modelPath.substringAfterLast('/'))
                 InfoRow("Best median", "${calibration.bestThreads} threads · ${formatRate(calibration.bestTokensPerSecond)} tokens/s")
+                if (calibration.cognition.isNotEmpty()) InfoRow("Fixed local tasks", "${calibration.cognition.count { it.passed }}/${calibration.cognition.size} passed exact validators")
+                calibration.cognition.forEach { trial -> InfoRow(trial.caseId, if (trial.passed) "PASS" else "FAIL") }
                 InfoRow("Measured", formatTime(calibration.measuredAtEpochMs))
                 InfoRow(
                     "Validity",
@@ -264,7 +272,7 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
                             exportContext.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, report)
-                                putExtra(Intent.EXTRA_SUBJECT, "NYX native benchmark $format")
+                                putExtra(Intent.EXTRA_SUBJECT, "DroidCortex native benchmark $format")
                             }, "Export redacted benchmark"))
                         }) { Text("Export $format", fontSize = 11.sp) }
                     }
@@ -317,9 +325,9 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
             title = { Text("Run bounded native calibration?") },
             text = {
                 Text(
-                    "NYX will retune the resident model for a few thread counts and generate a very short fixed response each time. " +
+                    "DroidCortex will retune the resident model for a few thread counts and generate a very short fixed response each time. " +
                         "The trial budget is two minutes plus safe native cleanup, may warm the device, and temporarily interrupts chat until it finishes. " +
-                        "No objective may be running. Results are stored only on this device."
+                        "It also runs four fixed arithmetic, instruction, extraction and JSON tasks with exact validators. No objective may be running. Results stay on this device until you export them."
                 )
             },
             confirmButton = {
@@ -340,7 +348,7 @@ private fun AcceleratorCard(capabilities: DeviceCapabilities) {
             InfoRow("GGUF backend", "CPU (llama.cpp) · active")
             Text(
                 "No GPU or NPU GGUF backend is bundled or verified. NNAPI/Vulkan feature presence does not mean arbitrary GGUF models are accelerated. " +
-                    "NYX keeps the ARM64 CPU path as the reliable fallback and does not require root, Play services, or vendor runtimes.",
+                    "DroidCortex keeps the ARM64 CPU path as the reliable fallback and does not require root, Play services, or vendor runtimes.",
                 color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp,
             )
         }

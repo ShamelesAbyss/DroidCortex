@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "fixtures": [
+    {
+      "name": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+      "repository": "bartowski/SmolLM2-135M-Instruct-GGUF",
+      "revision": "09816acd5d99df7be770d85ea30822623dab342c",
+      "sha256": "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d",
+      "bytes": 105454432,
+      "license": "Apache-2.0",
+      "scope": "Host and emulator regression fixture"
+    },
+    {
+      "name": "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+      "repository": "bartowski/Qwen2.5-1.5B-Instruct-GGUF",
+      "revision": "9eadc66189c7641e1ddd226b8267a9119b2ce2d4",
+      "sha256": "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370",
+      "bytes": 986048768,
+      "license": "Apache-2.0",
+      "scope": "Host CPU representative 1.5B probe; not physical Android qualification"
+    }
+  ],
+  "weightsBundled": false
+}

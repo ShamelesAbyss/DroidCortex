@@ -16,6 +16,11 @@ struct Cancelled final : std::exception {
 // No raw native handles cross JNI, eliminating stale-handle/use-after-free races.
 class Session final {
 public:
+    struct Metrics {
+        int64_t prompt = 0, reused = 0, prefill_tokens = 0, prefill_us = 0;
+        int64_t decode_tokens = 0, decode_us = 0, sampling_us = 0, cached = 0;
+    };
+    const Metrics & metrics() const noexcept { return metrics_; }
     Session();
     ~Session();
     void begin() noexcept;
@@ -25,10 +30,11 @@ public:
     void unload() noexcept;
     int generate(const std::vector<std::pair<std::string, std::string>> & messages,
                  float temperature, int max_tokens, uint32_t seed,
-                 const std::function<void(const std::string &)> & emit);
+                 const std::function<void(const std::string &)> & emit, bool json_object = false);
 private:
     static bool abort_cb(void * data);
     static bool progress_cb(float, void * data);
+    Metrics metrics_;
     std::atomic<bool> cancelled_{false};
     llama_model * model_ = nullptr;
     llama_context * context_ = nullptr;

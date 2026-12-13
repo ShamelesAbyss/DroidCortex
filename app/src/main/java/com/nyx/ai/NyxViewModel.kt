@@ -91,6 +91,7 @@ import com.nyx.ai.performance.CalibrationPlanner
 import com.nyx.ai.performance.CalibrationRunner
 import com.nyx.ai.performance.OperatingMode
 import com.nyx.ai.performance.PerformanceController
+import com.nyx.ai.performance.PerformancePolicy
 import com.nyx.ai.performance.PerformanceSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -110,7 +111,7 @@ import java.util.UUID
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-private const val DEFAULT_ENDPOINT = "http://127.0.0.1:11434"
+private const val DEFAULT_ENDPOINT = "native://local"
 
 data class NyxState(
     val endpoint: String = DEFAULT_ENDPOINT,
@@ -252,16 +253,23 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
     private var messageObservation: Job? = null
     private val inferenceReservationLock = Any()
     private var inferenceReserved = false
+    private var calibrationReserved = false
+    private var calibrationJob: Job? = null
     @Volatile private var objectiveReservation = false
     private data class PendingWorkbenchImport(val name: String, val contentType: String, val bytes: ByteArray)
     private var pendingWorkbenchImport: PendingWorkbenchImport? = null
     private var pendingWorkbenchExport: AndroidArtifactHandoff.Selection? = null
 
     private fun reserveInference(): Boolean = synchronized(inferenceReservationLock) {
-        if (inferenceReserved || ExecutionMonitor.state.value.running) false else { inferenceReserved = true; true }
+        if (inferenceReserved || calibrationReserved || ExecutionMonitor.state.value.running) false else { inferenceReserved = true; true }
     }
 
     private fun releaseInference() = synchronized(inferenceReservationLock) { inferenceReserved = false }
+    private fun reserveCalibration(): Boolean = synchronized(inferenceReservationLock) {
+        if (inferenceReserved || calibrationReserved || ExecutionMonitor.state.value.running) false
+        else { calibrationReserved = true; true }
+    }
+    private fun releaseCalibration() = synchronized(inferenceReservationLock) { calibrationReserved = false }
 
     init {
         AutonomyRuntime.initialize(app)
@@ -531,6 +539,9 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Re-load the resident model with the current tuning. Only valid at an idle, non-objective boundary. */
     fun applyPerformanceToNative() {
+        if (PerformanceController.state.value.calibrationRunning) {
+            _state.update { it.copy(error = "Stop calibration before changing the native model configuration.") }; return
+        }
         val current = _state.value
         if (current.diagnosticRunning || current.isGenerating || current.agentRunning || current.workflowRunning || current.objectiveRunning ||
             ExecutionMonitor.state.value.running) {
@@ -578,7 +589,8 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
                 return
             }
         }
-        viewModelScope.launch {
+        if (!reserveCalibration()) { _state.update { it.copy(error = "Another inference operation is running.") }; return }
+        calibrationJob = viewModelScope.launch {
             PerformanceController.setCalibrationRunning(true, "Calibration started…")
             try {
                 val result = CalibrationRunner(app).run { progress ->
@@ -590,6 +602,8 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(error = e.message ?: "Calibration failed.") }
                 PerformanceController.setCalibrationRunning(false, e.message ?: "Calibration failed.")
             } finally {
+                releaseCalibration()
+                calibrationJob = null
                 if (PerformanceController.state.value.calibrationRunning) {
                     PerformanceController.setCalibrationRunning(false, PerformanceController.state.value.message)
                 }
@@ -599,11 +613,8 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun effectiveNativeThreads(): Int {
         val current = _state.value
-        return if (current.performance.adaptiveThreads) {
-            current.performance.tuning.nativeThreads.coerceIn(1, 32)
-        } else {
-            current.cpuThreads.coerceIn(1, 32)
-        }
+        val requested = if (current.performance.adaptiveThreads) current.performance.tuning.nativeThreads else current.cpuThreads
+        return PerformancePolicy.nativeThreadCeiling(requested, current.performance.capabilities)
     }
 
     private fun nativeOptions() = InferenceOptions(
@@ -612,18 +623,10 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
         effectiveNativeThreads(),
     )
 
-    /**
-     * If a session is already resident, reuse its exact thread count so a chat turn cannot
-     * silently reload the model. Adaptive tuning otherwise applies before the next load.
-     */
+    /** Apply observed governor policy at the next request boundary; retuning retains residency. */
     private fun options(): InferenceOptions {
         val current = _state.value
-        val threads = if (current.nativeStatus.loaded && current.nativeStatus.modelPath == current.selectedModel) {
-            NativeRuntime.currentOptions?.cpuThreads ?: current.cpuThreads
-        } else {
-            effectiveNativeThreads()
-        }
-        return InferenceOptions(current.temperature.toDouble(), current.contextLength, threads)
+        return InferenceOptions(current.temperature.toDouble(), current.contextLength, effectiveNativeThreads())
     }
 
     /** Selection applies to new runs; already snapshotted objectives and live runs are unchanged. */
@@ -698,6 +701,9 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
         refreshNativeModels(); refreshModels()
     }
     fun loadNativeModel(model: NativeModel) {
+        if (PerformanceController.state.value.calibrationRunning) {
+            _state.update { it.copy(error = "Stop calibration before changing the native model configuration.") }; return
+        }
         if (_state.value.diagnosticRunning) { _state.update { it.copy(error = "Wait for the model diagnostic to finish.") }; return }
         if (_state.value.isGenerating || _state.value.agentRunning || _state.value.workflowRunning || ExecutionMonitor.state.value.running) return
         viewModelScope.launch {
@@ -710,6 +716,7 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun unloadNativeModel() {
+        calibrationJob?.cancel()
         if (ExecutionMonitor.state.value.running) pauseObjective()
         stopGeneration(); stopAgent(); stopWorkflow()
         viewModelScope.launch { NativeRuntime.unload() }

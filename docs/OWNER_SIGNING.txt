@@ -1,6 +1,6 @@
 DROIDCORTEX OWNER-ONLY SIGNING INSTRUCTIONS — PREPARED, NOT EXECUTED
 
-Do not run until DroidCortex and its permanent identity are explicitly approved.
+Genesis authorizes owner-controlled permanent identity setup. Run these steps personally on your trusted Windows computer when ready; no agent should handle the key.
 These commands are for the owner's trusted Windows machine only. No key is generated
 by this chat. Never send passwords, keystore bytes, Base64 or recovery material to an
 agent. Use JDK keytool from a verified installation. Do not use the old NYX alias/key
@@ -112,3 +112,9 @@ References:
 https://developer.android.com/studio/publish/app-signing
 https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn
 https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
+
+Successor environment-scoped secret names (owner provisions directly):
+CORTEX_KEYSTORE_BASE64, CORTEX_STORE_PASSWORD, CORTEX_KEY_PASSWORD.
+Certificate alias: droidcortex-release. Only the public certificate hash belongs in
+signing/production-certificate.sha256. The protected diagnostic requires the literal
+VERIFY_OWNER_IDENTITY and owner environment review; it makes no APK or release.

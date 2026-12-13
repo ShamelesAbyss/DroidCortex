@@ -509,7 +509,7 @@ private fun TerminalPanel(state: NyxState, vm: NyxViewModel) {
                             Text("MANAGE WORKSPACES", color = TextMuted, fontSize = 10.sp, letterSpacing = 1.sp)
                             TextButton(onClick = vm::refreshManagedWorkspaces) { Text("Refresh", color = VioletSoft, fontSize = 11.sp) }
                         }
-                        Text("Only verified direct children of a NYX-managed workspace parent are listed. Selecting a path re-probes it and updates the policy scope.", color = TextMuted, fontSize = 11.sp)
+                        Text("Only verified direct children of a DroidCortex-managed workspace parent are listed. Selecting a path re-probes it and updates the policy scope.", color = TextMuted, fontSize = 11.sp)
                         if (state.managedWorkspaces.isEmpty()) {
                             Text("No managed workspaces yet. Create one only when you need it.", color = TextMuted, fontSize = 11.sp)
                         } else {
@@ -602,7 +602,7 @@ private fun TerminalPanel(state: NyxState, vm: NyxViewModel) {
             }
         }
         Text(
-            "Setup: install Termux, run `pkg install proot-distro` if you want Debian, add `allow-external-apps=true` to ~/.termux/termux.properties, restart Termux, and grant NYX the RUN_COMMAND permission in Android settings. Debian must be installed and tested separately with `proot-distro install debian`.",
+            "Setup: install Termux, run `pkg install proot-distro` if you want Debian, add `allow-external-apps=true` to ~/.termux/termux.properties, restart Termux, and grant DroidCortex the RUN_COMMAND permission in Android settings. Debian must be installed and tested separately with `proot-distro install debian`.",
             color = TextMuted,
             fontSize = 10.sp
         )
@@ -613,7 +613,7 @@ private fun TerminalPanel(state: NyxState, vm: NyxViewModel) {
         title = { Text("Delete verified workspace?", color = TextMain) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("NYX will remove exactly these directories and nothing else:", color = TextMuted, fontSize = 12.sp)
+                Text("DroidCortex will remove exactly these directories and nothing else:", color = TextMuted, fontSize = 12.sp)
                 state.pendingWorkspaceDeletion.forEach { record ->
                     Text(record.path, color = TextMain, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                 }
@@ -767,7 +767,7 @@ private fun ObjectivesPanel(state: NyxState, vm: NyxViewModel, openWorkbench: ()
     if (resumeTarget != null) AlertDialog(
         onDismissRequest = { confirmResumeFor = null },
         title = { Text("Review before resuming") },
-        text = { Text("A failed or interrupted task may already have changed local memory or workspace files. NYX will not automatically retry it. Review the trace and decide whether repeating the work is safe.") },
+        text = { Text("A failed or interrupted task may already have changed local memory or workspace files. DroidCortex will not automatically retry it. Review the trace and decide whether repeating the work is safe.") },
         confirmButton = { TextButton(onClick = { confirmResumeFor = null; vm.resumeObjective(resumeTarget.id, userApprovedRetry = true) }) { Text("I reviewed · resume") } },
         dismissButton = { TextButton(onClick = { confirmResumeFor = null }) { Text("Not now") } },
     )
@@ -805,7 +805,7 @@ private fun MissionControlHeader() {
         border = BorderStroke(1.dp, Violet.copy(alpha = .24f)),
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("NYX  /  MISSION CONTROL", color = VioletSoft, fontSize = 10.sp, letterSpacing = 1.25.sp, fontWeight = FontWeight.SemiBold)
+            Text("DroidCortex  /  MISSION CONTROL", color = VioletSoft, fontSize = 10.sp, letterSpacing = 1.25.sp, fontWeight = FontWeight.SemiBold)
             Text("Autonomy", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text("Plan bounded work, follow the real execution state, and review evidence before resuming uncertain tasks.", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
         }
@@ -920,7 +920,7 @@ private fun ActiveMissionCard(
             }
             Text(mission?.title ?: "No mission selected", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (mission == null) {
-                Text("Create an objective below to begin. Mission status and progress appear here only when NYX has persisted them.", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
+                Text("Create an objective below to begin. Mission status and progress appear here only when DroidCortex has persisted them.", color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
             } else {
                 Text(if (isRunning) "Current phase · ${phase.ifBlank { "running" }}" else "Objective state · ${mission.status.replace('_', ' ')}", color = TextMuted, fontSize = 11.sp)
                 if (taskGraphLoaded && tasks.isNotEmpty()) {
@@ -966,14 +966,14 @@ private fun NewObjectiveCard(
                 value = goal,
                 onValueChange = onGoalChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = "What should NYX accomplish?",
+                label = "What should DroidCortex accomplish?",
                 supportingText = { Text("Be specific about the result. Keep terminal tools off unless the task requires workspace execution.") },
                 minLines = 3,
                 maxLines = 6,
                 maxCharacters = 8_000,
             )
             Text("New run: ${state.executionTimeoutPolicy.profile.name.lowercase()} timeout profile · ${state.executionTimeoutPolicy.overallAllowanceMs / 60_000L} min overall allowance. Change profiles in Settings; resource guards can stop earlier.", color = TextMuted, fontSize = 11.sp)
-            Text("NYX plans a bounded task graph, validates it, then schedules tasks by dependencies and device resources.", color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            Text("DroidCortex plans a bounded task graph, validates it, then schedules tasks by dependencies and device resources.", color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = development, onCheckedChange = onDevelopmentChange, enabled = state.terminalToolsEnabled)
                 Column {
@@ -1285,7 +1285,7 @@ private fun OnboardingHint() {
         Column(Modifier.padding(14.dp)) {
             Text("Connect a local model to begin", color = TextMain, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
-            Text("NYX checks Ollama at 127.0.0.1:11434. Start Ollama in your Android environment, then refresh Models.", color = TextMuted, fontSize = 12.sp)
+            Text("DroidCortex checks Ollama at 127.0.0.1:11434. Start Ollama in your Android environment, then refresh Models.", color = TextMuted, fontSize = 12.sp)
         }
     }
 }
@@ -1297,7 +1297,7 @@ private fun MessageBubble(message: MessageEntity) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.End else Arrangement.Start) {
         Surface(color = if (user) Color(0xFF302344) else Surface1, shape = RoundedCornerShape(16.dp), border = if (!user) BorderStroke(1.dp, Surface2) else null) {
             Column(Modifier.fillMaxWidth(0.88f).padding(13.dp)) {
-                Text(if (user) "YOU" else "NYX · ${message.modelId.orEmpty()}", color = if (user) VioletSoft else TextMuted, fontSize = 9.sp, letterSpacing = 1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (user) "YOU" else "DroidCortex · ${message.modelId.orEmpty()}", color = if (user) VioletSoft else TextMuted, fontSize = 9.sp, letterSpacing = 1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(6.dp))
                 Text(message.content, color = TextMain, fontSize = 14.sp, lineHeight = 20.sp)
                 TextButton(onClick = { clipboard.setText(AnnotatedString(message.content)) }, modifier = Modifier.align(Alignment.End)) {
@@ -1312,7 +1312,7 @@ private fun MessageBubble(message: MessageEntity) {
 private fun StreamingBubble(content: String) {
     Surface(Modifier.fillMaxWidth(0.9f), color = Surface1, shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(13.dp)) {
-            Text("NYX · GENERATING", color = VioletSoft, fontSize = 9.sp, letterSpacing = 1.sp)
+            Text("DroidCortex · GENERATING", color = VioletSoft, fontSize = 9.sp, letterSpacing = 1.sp)
             Spacer(Modifier.height(6.dp))
             Text(content, color = TextMain, fontSize = 14.sp, lineHeight = 20.sp)
         }
@@ -1413,7 +1413,7 @@ private fun ModelsScreen(state: NyxState, vm: NyxViewModel, onOpenSettings: () -
             item { ModelMemoryAdvisory(state) }
         } else item { Text("To use Ollama or a /v1 API instead, save its HTTP(S) URL in Settings. No automatic fallback sends native prompts to another provider.", color = TextMuted, fontSize = 11.sp) }
     }
-    deleting?.let { model -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Remove ${model.name}?") }, text = { Text("Deletes only NYX’s imported private copy and metadata; your original document is not changed.") }, confirmButton = { TextButton(onClick = { vm.deleteNativeModel(model); deleting = null }) { Text("Delete copy") } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } }) }
+    deleting?.let { model -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Remove ${model.name}?") }, text = { Text("Deletes only DroidCortex’s imported private copy and metadata; your original document is not changed.") }, confirmButton = { TextButton(onClick = { vm.deleteNativeModel(model); deleting = null }) { Text("Delete copy") } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } }) }
 }
 
 @Composable
@@ -1452,7 +1452,7 @@ private fun OllamaServerCard(state: NyxState, vm: NyxViewModel) {
                 )
             }
             if (server.message.isNotBlank()) Text(server.message, color = TextMuted, fontSize = 11.sp, lineHeight = 15.sp)
-            if (server.pid != null) Text("PID ${server.pid} · ${if (server.startedByNyx) "started by NYX (verified ownership)" else "adopted external process"} · RSS ${server.rssKb?.div(1024) ?: "?"} MB", color = TextMuted, fontSize = 10.sp)
+            if (server.pid != null) Text("PID ${server.pid} · ${if (server.startedByNyx) "started by DroidCortex (verified ownership)" else "adopted external process"} · RSS ${server.rssKb?.div(1024) ?: "?"} MB", color = TextMuted, fontSize = 10.sp)
             if (server.sessionPid != null) Text("PRoot session PID ${server.sessionPid} · ${server.launchMode?.name?.lowercase()?.replace('_', ' ') ?: "managed"}", color = TextMuted, fontSize = 10.sp)
             if (server.logTail.isNotBlank()) Text(server.logTail.takeLast(500), color = TextMuted, fontSize = 9.sp, fontFamily = FontFamily.Monospace, maxLines = 5)
             com.nyx.ai.ui.prism.PrismActionRow(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1467,7 +1467,7 @@ private fun OllamaServerCard(state: NyxState, vm: NyxViewModel) {
             if (server.recoveryRequired) {
                 Text(
                     if (server.recoveryBlocked) {
-                        "Ownership recovery is unresolved. Reconcile performs only read-only probes; Start stays blocked until NYX can prove that no protected process or session remains."
+                        "Ownership recovery is unresolved. Reconcile performs only read-only probes; Start stays blocked until DroidCortex can prove that no protected process or session remains."
                     } else {
                         "Ownership recovery is in progress. Reconcile is read-only and will release stale evidence only after independent absence checks pass."
                     },
@@ -1478,7 +1478,7 @@ private fun OllamaServerCard(state: NyxState, vm: NyxViewModel) {
                 Text("Stop is unavailable because no verified process or session handle exists. Use Reconcile first.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
             }
             if (state.ollamaOperationRunning) Text("A foreground service is holding the PRoot session open. Progress is also shown in the notification; the controls return when it finishes.", color = Color(0xFFF2C879), fontSize = 10.sp, lineHeight = 14.sp)
-            if (server.status == OllamaServerStatus.NOT_INSTALLED) Text("Ollama was not found in the selected host or verified guests. Install it in Termux or the guest, then Detect again. NYX never runs root and never kills an adopted server.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
+            if (server.status == OllamaServerStatus.NOT_INSTALLED) Text("Ollama was not found in the selected host or verified guests. Install it in Termux or the guest, then Detect again. DroidCortex never runs root and never kills an adopted server.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
             if (server.status == OllamaServerStatus.INCOMPATIBLE) Text("A binary exists but is not executable on this architecture. Reinstall Ollama for ${server.architecture.ifBlank { "this device" }}.", color = Color(0xFFF2C879), fontSize = 10.sp, lineHeight = 14.sp)
         }
     }
@@ -1696,13 +1696,16 @@ private fun SettingsScreen(state: NyxState, vm: NyxViewModel) {
     var externalConsent by rememberSaveable(state.externalConsent) { mutableStateOf(state.externalConsent) }
     val openAiEndpoint = endpoint.trimEnd('/').substringBefore('?').endsWith("/v1", ignoreCase = true)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { SectionIntro("Privacy & performance", "NYX stores app data locally. Network requests target the endpoint below; no account, analytics, or cloud backend is built in.") }
+        item { SectionIntro("Privacy & performance", "DroidCortex stores app data locally. Network requests target the endpoint below; no account, analytics, or cloud backend is built in.") }
         item {
             com.nyx.ai.ui.prism.PrismActionRow {
                 listOf("Connections", "Inference", "Autonomy", "Advanced").forEach { group ->
                     androidx.compose.material3.FilterChip(modifier = Modifier.testTag("prism_settings_$group"), selected = settingsGroup == group, onClick = { settingsGroup = group }, label = { Text(group) })
                 }
             }
+        }
+        if (settingsGroup == "Advanced") item {
+            com.nyx.ai.migration.PortableTransferCard(state.isGenerating || state.agentRunning || state.workflowRunning || state.objectiveRunning)
         }
         if (settingsGroup == "Connections") {
 
@@ -1735,7 +1738,7 @@ private fun SettingsScreen(state: NyxState, vm: NyxViewModel) {
                         Switch(checked = externalConsent, onCheckedChange = { externalConsent = it })
                     }
                     Button(onClick = { vm.saveEndpoint(endpoint, externalConsent) }, modifier = Modifier.fillMaxWidth()) { Text("Save & connect") }
-                    Text("Remote endpoints may receive prompts and conversation context. NYX labels no inference as on-device unless the server is on this device.", color = TextMuted, fontSize = 11.sp)
+                    Text("Remote endpoints may receive prompts and conversation context. DroidCortex labels no inference as on-device unless the server is on this device.", color = TextMuted, fontSize = 11.sp)
                 }
             }
         }
@@ -1755,7 +1758,7 @@ private fun SettingsScreen(state: NyxState, vm: NyxViewModel) {
                         if (state.performance.adaptiveThreads) {
                             "Adaptive threading is on: ${state.performance.tuning.nativeThreads} threads are used before the next native load. Moving this slider switches to manual control."
                         } else {
-                            "Manual native thread count. Enable adaptive threading on the Performance screen to let NYX choose at safe load boundaries."
+                            "Manual native thread count. Enable adaptive threading on the Performance screen to let DroidCortex choose at safe load boundaries."
                         },
                         color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp,
                     )
@@ -1845,7 +1848,7 @@ private fun AutonomyPolicyCard(state: NyxState, vm: NyxViewModel) {
             title = { Text("Enable Full Autonomy?") },
             text = {
                 Text(
-                    "NYX may run terminal commands, edit authorized files, install packages from official repositories, " +
+                    "DroidCortex may run terminal commands, edit authorized files, install packages from official repositories, " +
                         "use the network, and delegate tasks without asking each time. Grants are limited to the current " +
                         "environment and workspace, can be revoked here, and Emergency Stop blocks new actions."
                 )

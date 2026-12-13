@@ -33,19 +33,25 @@ data class GgufMetadata(
         val heads = attentionHeads
         val kv = kvHeads ?: heads
         val embedding = embeddingLength
-        val headDim = if (embedding != null && heads != null && embedding % heads == 0) embedding / heads else null
+        val headDim = if (embedding != null && heads != null && heads > 0 && embedding % heads == 0) embedding / heads else null
         val k = keyLength ?: headDim
         val v = valueLength ?: headDim
-        val kvBytes = if (conventional && layers != null && kv != null && k != null && v != null) {
+        val kvBytes = if (conventional && heads != null && embedding != null && layers != null && kv != null && k != null && v != null) {
             checkedMultiply(checkedMultiply(checkedMultiply(layers.toLong(), allocatedContext.toLong()), kv.toLong()), (k.toLong() + v) * 2)
         } else null
+        val attentionScratch = if (heads != null) checkedMultiply(
+            checkedMultiply(allocatedContext.toLong(), heads.toLong()), 128L * 4 * 2) else 0L
+        val activationScratch = if (embedding != null) checkedMultiply(embedding.toLong(), 256L * 4 * 8) else 0L
+        val logitsReserve = checkedMultiply(vocabularySize.toLong(), 256L * 4)
+        val computeReserve = checkedAdd(256L * 1024 * 1024,
+            checkedAdd(attentionScratch, checkedAdd(activationScratch, logitsReserve)))
         return NativeMemoryEstimate(
             weightFileBytes = sizeBytes,
             kvCacheBytes = kvBytes,
-            computeReserveBytes = 256L * 1024 * 1024,
+            computeReserveBytes = computeReserve,
             contextLength = contextLength,
             allocatedContextLength = allocatedContext,
-            explanation = if (kvBytes != null) "Conservative full weight-file residency plus conventional transformer FP16 K/V estimate. KV = layers × allocated context (256-position padding) × KV heads × (key + value head dimensions) × 2 bytes. Usable context remains requested. Includes 256 MiB graph reserve, not a measured peak or a guarantee. mmap page residency varies."
+            explanation = if (kvBytes != null) "Conservative full weight-file residency plus conventional transformer FP16 K/V estimate. KV = layers × allocated context (256-position padding) × KV heads × (key + value head dimensions) × 2 bytes. Usable context remains requested. Includes 256 MiB backend reserve plus dimension-scaled non-flash attention score, batch activation and logits reserves; not a measured peak or a guarantee. mmap page residency varies."
                 else "KV layout cannot be qualified from this architecture/metadata; load admission is refused. File size is not Android Java heap usage.",
         )
     }

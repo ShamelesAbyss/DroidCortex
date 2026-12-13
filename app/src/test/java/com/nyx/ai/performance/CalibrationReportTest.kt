@@ -23,6 +23,12 @@ class CalibrationReportTest {
         assertEquals(2, csv.trim().lines().size)
     }
 
+    @Test fun unavailableSensorsAreNullRatherThanInventedHealthyReadings() {
+        val json = JSONObject(CalibrationReport.json(result().copy(thermalStatus = -1, batteryPercent = -1)))
+        assertTrue(json.isNull("thermalStatusAtEnd"))
+        assertTrue(json.isNull("batteryPercentAtEnd"))
+    }
+
     @Test fun repeatedTrialsSelectMedianRatherThanFastOutlier() {
         val samples = listOf(1.0, 2.0, 100.0).map { CalibrationSample(2, it, 1, 8) } +
             listOf(3.0, 4.0, 5.0).map { CalibrationSample(4, it, 1, 8) }

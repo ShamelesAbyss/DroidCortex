@@ -22,10 +22,10 @@ object DeviceIntelligence {
 
         val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching { power?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE }
-                .getOrDefault(PowerManager.THERMAL_STATUS_NONE)
+            runCatching { power?.currentThermalStatus ?: -1 }
+                .getOrDefault(-1)
         } else {
-            PowerManager.THERMAL_STATUS_NONE
+            -1 // No OS thermal observation on API 26..28; never report fabricated NORMAL.
         }
 
         val batteryIntent = runCatching {
@@ -35,7 +35,7 @@ object DeviceIntelligence {
         val batteryPercent = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             ?.takeIf { it in 0..100 }
             ?: batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)?.takeIf { it in 0..100 }
-            ?: 100
+            ?: -1
         val charging = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)?.let {
             it == BatteryManager.BATTERY_STATUS_CHARGING || it == BatteryManager.BATTERY_STATUS_FULL
         } ?: false
@@ -61,6 +61,7 @@ object DeviceIntelligence {
         }
 
         return DeviceCapabilities(
+            batterySaver = power?.isPowerSaveMode ?: false,
             manufacturer = Build.MANUFACTURER.orEmpty().ifBlank { "Unknown" },
             model = Build.MODEL.orEmpty().ifBlank { "Unknown device" },
             socManufacturer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER.orEmpty() else "",

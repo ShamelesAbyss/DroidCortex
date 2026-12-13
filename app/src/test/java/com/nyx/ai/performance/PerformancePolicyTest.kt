@@ -176,6 +176,15 @@ class PerformancePolicyTest {
         assertEquals(2, ResourcePolicy.profile(resources, requestedParallelism = 3, parallelismCap = 2).policy.maxTotal)
     }
 
+    @Test fun `manual native threads obey OS safety ceilings`() {
+        val healthy = capabilities(cores = 8)
+        assertEquals(2, PerformancePolicy.nativeThreadCeiling(32, healthy.copy(thermalStatus = 4)))
+        assertEquals(2, PerformancePolicy.nativeThreadCeiling(8, healthy.copy(batterySaver = true)))
+        assertEquals(4, PerformancePolicy.nativeThreadCeiling(8, healthy.copy(batteryPercent = 10, charging = false)))
+        assertEquals(8, PerformancePolicy.nativeThreadCeiling(32, healthy))
+        assertFalse(CalibrationPlanner.gate(healthy.copy(batterySaver = true), true, false).allowed)
+    }
+
     private fun capabilities(
         socManufacturer: String = "Google",
         socModel: String = "Tensor G5",

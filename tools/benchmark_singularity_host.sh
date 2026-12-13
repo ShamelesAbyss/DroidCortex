@@ -10,9 +10,13 @@ model="$(realpath "$3")"
 sha=2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d
 [[ "$(sha256sum < "$model" | cut -d' ' -f1)" == "$sha" ]] || exit 1
 control=633ba94e6152692829474fb7b8a971a735306b9b
+git -C "$ROOT" diff --binary HEAD -- > "$out/working-tree.diff"
+git -C "$ROOT" status --porcelain > "$out/working-tree-status.txt"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 git -C "$ROOT" show "$control:app/src/main/cpp/nyx_session.cpp" > "$tmp/control-session.cpp"
+git -C "$ROOT" show "$control:app/src/main/cpp/nyx_session.h" > "$tmp/nyx_session.h"
+git -C "$ROOT" show "$control:app/src/main/cpp/nyx_context.h" > "$tmp/nyx_context.h"
 # Only the app-owned Session source changes. The numerical kernels are identical.
 for variant in control candidate; do
     source="$ROOT/app/src/main/cpp/nyx_session.cpp"
@@ -20,6 +24,10 @@ for variant in control candidate; do
     cmake -S "$ROOT/app/src/main/cpp" -B "$build" -DCMAKE_BUILD_TYPE=Release \
         -DNYX_BUILD_HOST_TEST=ON -DNYX_BENCHMARK_SESSION_SOURCE="$source" > "$out/$variant-configure.log" 2>&1
     cmake --build "$build" --target nyx_singularity_benchmark -j 2 > "$out/$variant-build.log" 2>&1
-    timeout -k 10s 120s "$build/nyx_singularity_benchmark" "$model" > "$out/$variant.jsonl" 2> "$out/$variant-runtime.log"
+    status=0
+    timeout -k 10s 120s "$build/nyx_singularity_benchmark" "$model" > "$out/$variant.jsonl" 2> "$out/$variant-runtime.log" || status=$?
+    printf '%s\n' "$status" > "$out/$variant-exit-code.txt"
+    # A missing timing observation is a recorded qualification failure, never a speed result.
+    if [[ "$status" != 0 && "$status" != 124 ]]; then exit "$status"; fi
 done
 python3 "$ROOT/tools/summarize_singularity_benchmark.py" "$out" "$control" "$(git -C "$ROOT" rev-parse HEAD)" "$sha"

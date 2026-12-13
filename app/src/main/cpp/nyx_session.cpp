@@ -1,8 +1,10 @@
 #include "nyx_session.h"
 #include "nyx_context.h"
+#include "cortex_json_grammar.h"
 #include "llama.h"
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
@@ -60,6 +62,7 @@ bool Session::abort_cb(void * data) {
 }
 bool Session::progress_cb(float, void * data) { return !abort_cb(data); }
 void Session::unload() noexcept {
+    metrics_ = {};
     if (context_) { llama_synchronize(context_); llama_free(context_); context_ = nullptr; }
     if (model_) { llama_model_free(model_); model_ = nullptr; }
     path_.clear(); context_requested_ = 0; threads_ = 0; cached_tokens_.clear();
@@ -123,7 +126,8 @@ int Session::load(const std::string & path, int context, int threads) {
 }
 int Session::generate(const std::vector<std::pair<std::string, std::string>> & messages,
                       float temperature, int max_tokens, uint32_t seed,
-                      const std::function<void(const std::string &)> & emit) {
+                      const std::function<void(const std::string &)> & emit, bool json_object) {
+    metrics_ = {};
     check_cancelled();
     if (!context_ || !model_) throw std::runtime_error("No native model loaded");
     if (messages.empty() || messages.size() > 256 || max_tokens < 1 || max_tokens > 4096 ||
@@ -175,9 +179,16 @@ int Session::generate(const std::vector<std::pair<std::string, std::string>> & m
     } else {
         llama_memory_clear(memory, true);
     }
+    metrics_.prompt = n_prompt; metrics_.reused = reuse;
     MemoryReset reset{context_, &cached_tokens_};
     SamplerPtr sampler(llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
     if (!sampler) throw std::bad_alloc();
+    if (json_object) {
+        // Constrain before candidate selection; syntax is not tool authority.
+        auto * grammar = llama_sampler_init_grammar(vocab, CORTEX_JSON_GRAMMAR, "root");
+        if (!grammar) throw std::runtime_error("Cortex JSON grammar initialization failed");
+        llama_sampler_chain_add(sampler.get(), grammar);
+    }
     if (temperature == 0) {
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
     } else {
@@ -190,7 +201,12 @@ int Session::generate(const std::vector<std::pair<std::string, std::string>> & m
     auto decode = [&](const llama_token * data, int count, int pos, bool logits) {
         check_cancelled();
         batch.set(data, count, pos, logits);
+        const auto started = std::chrono::steady_clock::now();
         const int rc = llama_decode(context_, batch.value);
+        llama_synchronize(context_);
+        const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - started).count();
+        if (pos < n_prompt) { metrics_.prefill_tokens += count; metrics_.prefill_us += elapsed; }
+        else { metrics_.decode_tokens += count; metrics_.decode_us += elapsed; }
         check_cancelled();
         if (rc == 2) throw Cancelled();
         if (rc != 0) throw std::runtime_error("llama_decode failed with code " + std::to_string(rc));
@@ -206,7 +222,9 @@ int Session::generate(const std::vector<std::pair<std::string, std::string>> & m
     size_t output_bytes = 0;
     for (int i = 0; i < limit; ++i) {
         check_cancelled();
+        const auto sample_started = std::chrono::steady_clock::now();
         const llama_token token = llama_sampler_sample(sampler.get(), context_, -1);
+        metrics_.sampling_us += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - sample_started).count();
         // llama_sampler_sample already accepts the selected token into the sampler.
         if (llama_vocab_is_eog(vocab, token)) break;
         char small[256];
@@ -232,6 +250,7 @@ int Session::generate(const std::vector<std::pair<std::string, std::string>> & m
     check_cancelled();
     cached_tokens_.assign(tokens.begin(), tokens.end());
     cached_tokens_.insert(cached_tokens_.end(), decoded_generated.begin(), decoded_generated.end());
+    metrics_.cached = static_cast<int64_t>(cached_tokens_.size());
     reset.keep = true;
     return generated;
 }

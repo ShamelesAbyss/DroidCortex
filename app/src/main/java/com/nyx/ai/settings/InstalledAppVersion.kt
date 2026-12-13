@@ -23,7 +23,7 @@ internal fun installedAppVersion(context: Context): InstalledAppVersion {
 }
 
 internal fun formatInstalledAppVersion(version: InstalledAppVersion): String =
-    "NYX ${version.versionName} · version code ${version.longVersionCode}"
+    "DroidCortex ${version.versionName} · version code ${version.longVersionCode}"
 
 @Suppress("DEPRECATION")
 private fun packageInfo(packageManager: PackageManager, packageName: String): PackageInfo =

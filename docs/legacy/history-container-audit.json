@@ -1,0 +1,7 @@
+{
+  "scope": "All reachable refs including imported Nocturne branches; archive entry names and JKS headers, complementary to Gitleaks content scan",
+  "commits": 64,
+  "uniqueBlobs": 5364,
+  "zipContainers": 6,
+  "findings": []
+}

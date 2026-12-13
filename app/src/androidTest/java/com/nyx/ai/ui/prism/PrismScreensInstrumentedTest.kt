@@ -6,6 +6,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import android.graphics.Bitmap
 import com.nyx.ai.workbench.*
 import com.nyx.ai.data.ObjectiveEntity
 import com.nyx.ai.ollama.*
@@ -46,6 +50,11 @@ class PrismScreensInstrumentedTest {
         compose.onNodeWithTag("prism_screen_$title").assertIsDisplayed()
         val bounds = compose.onNodeWithTag("prism_screen_$title").fetchSemanticsNode().boundsInRoot
         assertTrue("Content retains a usable viewport: $bounds", bounds.height > 48f && bounds.width > 100f)
+        compose.waitForIdle()
+        val directory = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "genesis-screenshots").apply { mkdirs() }
+        File(directory, "$title.png").outputStream().use { output ->
+            check(compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, output))
+        }
     }
     @Test fun allNineProductionDestinationsAreReachable() {
         launch()

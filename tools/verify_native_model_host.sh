@@ -65,7 +65,7 @@ printf '%s  %s\n' 1e343917ebf27ba96fe4dc52b1cad7fd32b738fbc6355bb6cd5b3b305d7212
 native="$ROOT/app/src/main/java/com/nyx/ai/nativeinference"
 host_test="$ROOT/app/src/test/java/com/nyx/ai/nativeinference/NativeHostJniSmoke.kt"
 timeout -k 10s 120s "$NYX_KOTLINC" -jvm-target 17 -classpath "$annotation" -include-runtime \
-    -d "$tmp/host-test.jar" "$native/GgufMetadata.kt" "$native/NativeBindings.kt" "$host_test" >"$OUT/kotlin.log" 2>&1
+    -d "$tmp/host-test.jar" "$native/GgufMetadata.kt" "$native/NativeBindings.kt" "$native/CortexJson.kt" "$host_test" >"$OUT/kotlin.log" 2>&1
 timeout -k 10s 120s "$cmake_bin" -S "$ROOT/app/src/main/cpp" -B "$OUT/build" \
     -DCMAKE_BUILD_TYPE=Release -DNYX_BUILD_HOST_TEST=ON >"$OUT/cmake-configure.log" 2>&1
 timeout -k 10s 12m "$cmake_bin" --build "$OUT/build" --config Release \
@@ -75,7 +75,7 @@ timeout -k 10s 12m "$cmake_bin" --build "$OUT/build" --config Release \
 timeout -k 10s 90s java -Djava.library.path="$OUT/build" -cp "$tmp/host-test.jar:$annotation" \
     com.nyx.ai.nativeinference.NativeHostJniSmoke "$model" >"$OUT/jni.log" 2>&1
 for marker in REAL_JNI_PRE_CANCELLED_LOAD_OK REAL_JNI_GENERATION_OK REAL_JNI_CANCELLATION_OK \
-    REAL_JNI_SESSION_REUSE_OK REAL_JNI_THREAD_RETUNING_OK REAL_JNI_CALLBACK_EXCEPTION_OK REAL_JNI_REJECTED_MODEL_ISOLATION_OK \
+    REAL_JNI_SESSION_REUSE_OK REAL_JNI_THREAD_RETUNING_OK REAL_JNI_JSON_GRAMMAR_OK REAL_JNI_TIMING_ACCOUNTING_OK REAL_JNI_CALLBACK_EXCEPTION_OK REAL_JNI_REJECTED_MODEL_ISOLATION_OK \
     REAL_JNI_MODEL_RELOAD_RECOVERY_OK REAL_JNI_SAFE_UNLOAD_OK; do
     grep -aEq "^${marker}([[:space:]]|$)" "$OUT/jni.log"
 done
