@@ -599,11 +599,8 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun effectiveNativeThreads(): Int {
         val current = _state.value
-        return if (current.performance.adaptiveThreads) {
-            current.performance.tuning.nativeThreads.coerceIn(1, 32)
-        } else {
-            current.cpuThreads.coerceIn(1, 32)
-        }
+        val requested = if (current.performance.adaptiveThreads) current.performance.tuning.nativeThreads else current.cpuThreads
+        return PerformancePolicy.nativeThreadCeiling(requested, current.performance.capabilities)
     }
 
     private fun nativeOptions() = InferenceOptions(

@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
+import android.os.Build
+import android.os.PowerManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,7 @@ data class NativeAdmission(val admitted: Boolean, val availableMemBytes: Long, v
 object NativeRuntime {
     @Volatile private var appContext: Context? = null
     @Volatile private var memoryCallbackRegistered = false
+    @Volatile private var thermalCallbackRegistered = false
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val memoryCallbacks = object : ComponentCallbacks2 {
@@ -65,6 +68,15 @@ object NativeRuntime {
     fun initialize(context: Context) {
         val application = context.applicationContext
         appContext = application
+        if (Build.VERSION.SDK_INT >= 29 && !thermalCallbackRegistered) {
+            val power = application.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            if (power != null) {
+                power.addThermalStatusListener { level ->
+                    if (level >= PowerManager.THERMAL_STATUS_CRITICAL) session.cancel()
+                }
+                thermalCallbackRegistered = true
+            }
+        }
         if (!memoryCallbackRegistered) {
             application.registerComponentCallbacks(memoryCallbacks)
             memoryCallbackRegistered = true

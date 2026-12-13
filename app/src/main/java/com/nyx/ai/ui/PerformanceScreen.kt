@@ -180,6 +180,7 @@ private fun LiveStateCard(capabilities: DeviceCapabilities) {
             SectionTitle("OBSERVED RESOURCE STATE", "Snapshot from the most recent refresh")
             InfoRow("Battery", "${capabilities.batteryPercent}% · ${if (capabilities.charging) "charging" else "not charging"}")
             InfoRow("Thermal", capabilities.thermalLabel)
+            InfoRow("Battery saver", if (capabilities.batterySaver) "On · native thread safety ceiling active" else "Off")
             InfoRow("Memory", "${capabilities.availableRamMb} MB available of ${capabilities.totalRamMb} MB")
             InfoRow("Low-RAM flag", if (capabilities.lowRamDevice) "Android reports a low-RAM device" else "Not set")
             InfoRow("Native session", if (capabilities.isArm64) "ARM64 supported" else "ARM64 not reported")

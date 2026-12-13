@@ -98,6 +98,7 @@ data class DeviceCapabilities(
     val mediaPerformanceClass: Int,
     val nnapiFeature: Boolean,
     val vulkanFeatureVersion: Int?,
+    val batterySaver: Boolean = false,
 ) {
     val socFamily: SocFamily get() = SocClassifier.classify(socManufacturer, socModel, manufacturer)
     val isArm64: Boolean get() = supportedAbis.any { it == "arm64-v8a" }
@@ -177,6 +178,17 @@ data class RuntimeTuning(
 )
 
 object PerformancePolicy {
+    /** Manual thread choices still obey observed thermal/battery safety ceilings. */
+    fun nativeThreadCeiling(requested: Int, device: DeviceCapabilities?): Int {
+        val ceiling = when {
+            device == null -> 4
+            device.batterySaver || device.thermalStatus >= 4 || (device.batteryPercent <= 5 && !device.charging) -> 2
+            device.thermalStatus >= 3 || (device.batteryPercent <= 15 && !device.charging) -> 4
+            else -> 32
+        }
+        return requested.coerceIn(1, minOf(ceiling, device?.cpu?.logicalCores ?: 4).coerceAtLeast(1))
+    }
+
     fun desiredLevel(mode: OperatingMode, capabilities: DeviceCapabilities): PerformanceLevel = when (mode) {
         OperatingMode.ECO -> PerformanceLevel.ECO
         OperatingMode.BALANCED -> PerformanceLevel.BALANCED
@@ -349,6 +361,7 @@ object CalibrationPlanner {
         activeWork: Boolean = false,
     ): CalibrationGate {
         val reason = when {
+            capabilities.batterySaver -> "Android battery saver is enabled; calibration is paused."
             !modelLoaded -> "Load a native GGUF model first; calibration measures real native inference."
             objectiveRunning -> "An objective is running. Calibrate only at an idle boundary."
             activeWork -> "Stop active chat generation, agents, and workflows before calibrating."

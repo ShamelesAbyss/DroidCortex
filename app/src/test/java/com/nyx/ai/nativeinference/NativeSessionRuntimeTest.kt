@@ -305,6 +305,19 @@ class NativeSessionRuntimeTest {
         runtime.unload()
     } }
 
+    @Test(timeout = 15000) fun truncatedStructuredOutputIsRejectedAndNormalGenerationRecovers() = NativeBedrockFixture.directory { directory -> runBlocking {
+        val file = NativeBedrockFixture.model(directory)
+        val backend = FakeBackend().apply { generationAction = { "{\"answer\":" } }
+        val runtime = runtime(backend)
+        var rejected = false
+        try { runtime.generate(file.path, listOf(ApiMessage("user","fixture")), options, NativeGenerationOptions(1,42,true)) { } }
+        catch (_: IllegalArgumentException) { rejected = true }
+        assertTrue(rejected)
+        backend.generationAction = null
+        assertEquals("fake",generate(runtime,file))
+        runtime.unload()
+    } }
+
     private val options = InferenceOptions(contextLength = 513)
     private fun runtime(backend: FakeBackend) = NativeSessionRuntime({ metadata, size, context ->
         nativeAdmission(metadata, size, context, 8L * 1024 * 1024 * 1024, 0, false, 512)
@@ -343,6 +356,8 @@ class NativeSessionRuntimeTest {
             return if (wrongAllocation) context else nativeAllocationContext(context)
         }
         override fun unload() { unloadCalls.incrementAndGet(); events += "unload" }
+        override fun generateJson(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int =
+            generate(roles,contents,temperature,maxTokens,seed,sink)
         override fun generate(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int {
             generateCalls.incrementAndGet()
             events += "generate:start"

@@ -61,6 +61,7 @@ object DeviceIntelligence {
         }
 
         return DeviceCapabilities(
+            batterySaver = power?.isPowerSaveMode ?: false,
             manufacturer = Build.MANUFACTURER.orEmpty().ifBlank { "Unknown" },
             model = Build.MODEL.orEmpty().ifBlank { "Unknown device" },
             socManufacturer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER.orEmpty() else "",
