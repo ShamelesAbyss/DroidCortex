@@ -35,6 +35,7 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name genesis-arm-translation-evidence --dir "$RUNNER_TEMP/cortex-rehearsal/android"
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name cortex-native-evidence --dir "$RUNNER_TEMP/cortex-rehearsal/native"
       - name: Rehearse the complete delivery with a disposable synthetic identity (never publish)
+        shell: bash
         run: python3 tools/test_stable_package.py "$RUNNER_TEMP/cortex-rehearsal" | tee "$RUNNER_TEMP/stable-packaging-rehearsal.txt"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
