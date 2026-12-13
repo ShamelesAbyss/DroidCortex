@@ -23,6 +23,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 internal interface NativeBackend {
+    fun metrics(): LongArray = LongArray(0)
     fun ensureLibrary()
     fun beginOperation()
     fun cancel()
@@ -34,6 +35,7 @@ internal interface NativeBackend {
 }
 
 private object JniNativeBackend : NativeBackend {
+    override fun metrics(): LongArray = NativeBindings.metrics()
     override fun ensureLibrary() = NativeBindings.ensureLibrary()
     override fun beginOperation() = NativeBindings.beginOperation()
     override fun cancel() = NativeBindings.cancel()
@@ -50,6 +52,8 @@ internal class NativeSessionRuntime(
     private val admissionCheck: (GgufMetadata, Long, Int) -> NativeAdmission,
     private val backend: NativeBackend = JniNativeBackend,
 ) {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val nativeWorker = Dispatchers.IO.limitedParallelism(1)
     private val mutex = Mutex()
     private val mutableStatus = MutableStateFlow(NativeRuntimeStatus())
     val status: StateFlow<NativeRuntimeStatus> = mutableStatus.asStateFlow()
@@ -97,7 +101,7 @@ internal class NativeSessionRuntime(
             val callerContext = currentCoroutineContext()
             val ready = mutableStatus.value
             val started = System.nanoTime()
-            mutableStatus.value = ready.copy(phase = NativePhase.GENERATING, detail = null, generatedTokens = null, lastGenerateMillis = null)
+            mutableStatus.value = ready.copy(phase = NativePhase.GENERATING, detail = null, generatedTokens = null, lastGenerateMillis = null, timings = null)
             try {
                 blockingOperation(requestEpoch) {
                     val sink = NativeTokenSink {
@@ -111,11 +115,11 @@ internal class NativeSessionRuntime(
                         options.temperature.toFloat(), generation.maxOutputTokens, generation.seed, sink)
                     val text = sink.finish()
                     if (generation.jsonObject) CortexJson.requireObject(text)
-                    mutableStatus.value = mutableStatus.value.copy(generatedTokens = tokens)
+                    mutableStatus.value = mutableStatus.value.copy(generatedTokens = tokens, timings = NativeTimingMetrics.from(backend.metrics()))
                     text
                 }
             } catch (error: CancellationException) {
-                mutableStatus.value = mutableStatus.value.copy(generatedTokens = null, detail = "Native inference cancelled")
+                mutableStatus.value = mutableStatus.value.copy(generatedTokens = null, timings = null, detail = "Native inference cancelled")
                 throw error
             } catch (error: Exception) {
                 mutableStatus.value = mutableStatus.value.copy(detail = error.message)
@@ -227,7 +231,7 @@ internal class NativeSessionRuntime(
         val result = try {
             suspendCancellableCoroutine { continuation ->
                 continuation.invokeOnCancellation { backend.cancel() }
-                worker = launch(Dispatchers.IO + NonCancellable) {
+                worker = launch(nativeWorker + NonCancellable) {
                     try {
                         val result = block()
                         if (continuation.isActive) continuation.resume(result)

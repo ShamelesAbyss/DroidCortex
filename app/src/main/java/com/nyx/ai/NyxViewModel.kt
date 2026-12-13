@@ -612,18 +612,10 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
         effectiveNativeThreads(),
     )
 
-    /**
-     * If a session is already resident, reuse its exact thread count so a chat turn cannot
-     * silently reload the model. Adaptive tuning otherwise applies before the next load.
-     */
+    /** Apply observed governor policy at the next request boundary; retuning retains residency. */
     private fun options(): InferenceOptions {
         val current = _state.value
-        val threads = if (current.nativeStatus.loaded && current.nativeStatus.modelPath == current.selectedModel) {
-            NativeRuntime.currentOptions?.cpuThreads ?: current.cpuThreads
-        } else {
-            effectiveNativeThreads()
-        }
-        return InferenceOptions(current.temperature.toDouble(), current.contextLength, threads)
+        return InferenceOptions(current.temperature.toDouble(), current.contextLength, effectiveNativeThreads())
     }
 
     /** Selection applies to new runs; already snapshotted objectives and live runs are unchanged. */

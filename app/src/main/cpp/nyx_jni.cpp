@@ -92,3 +92,14 @@ Java_com_nyx_ai_nativeinference_NativeBindings_generateJson(JNIEnv * env, jobjec
         jobjectArray contents, jfloat temperature, jint max_tokens, jint seed, jobject sink) {
     return generate_impl(env, roles, contents, temperature, max_tokens, seed, sink, true);
 }
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_nyx_ai_nativeinference_NativeBindings_metrics(JNIEnv * env, jobject) {
+    std::lock_guard<std::mutex> lock(operation_mutex);
+    const auto & m = session.metrics();
+    const jlong values[] = {m.prompt, m.reused, m.prefill_tokens, m.prefill_us,
+        m.decode_tokens, m.decode_us, m.sampling_us, m.cached};
+    jlongArray result = env->NewLongArray(8);
+    if (result) env->SetLongArrayRegion(result, 0, 8, values);
+    return result;
+}

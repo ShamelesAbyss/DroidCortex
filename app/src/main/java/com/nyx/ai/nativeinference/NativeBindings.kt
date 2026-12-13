@@ -9,6 +9,7 @@ import java.nio.charset.CodingErrorAction
 internal object NativeBindings {
     private val library by lazy { System.loadLibrary("nyx_llama") }
     fun ensureLibrary() { library }
+    external fun metrics(): LongArray
     external fun beginOperation()
     external fun cancel()
     external fun load(path: ByteArray, context: Int, threads: Int): Int

@@ -121,6 +121,8 @@ data class DeviceCapabilities(
         get() = "$displayWidthPx × $displayHeightPx px · ${densityDpi} dpi · ${smallestWidthDp} dp width"
 }
 
+data class CognitionObservation(val caseId: String, val passed: Boolean, val tokens: Int, val elapsedMillis: Long)
+
 data class CalibrationSample(
     val threads: Int,
     val tokensPerSecond: Double,
@@ -129,6 +131,12 @@ data class CalibrationSample(
     val generationMillis: Double = 0.0,
     val ttftMillis: Double? = null,
     val processPssKb: Long? = null,
+    val prefillTokens: Long? = null,
+    val prefillMicros: Long? = null,
+    val decodedTokens: Long? = null,
+    val decodeMicros: Long? = null,
+    val reusedPromptTokens: Long? = null,
+    val cachedTokenPositions: Long? = null,
 )
 
 data class CalibrationResult(
@@ -146,6 +154,7 @@ data class CalibrationResult(
     val modelSha256: String? = null,
     val contextLength: Int = 0,
     val durationMillis: Long = 0,
+    val cognition: List<CognitionObservation> = emptyList(),
 ) {
     fun isValidFor(modelPath: String, modelSizeBytes: Long, runtimeVersion: String, deviceFingerprint: String): Boolean =
         this.modelPath == modelPath &&

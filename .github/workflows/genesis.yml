@@ -27,7 +27,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
         with:
           cache-provider: basic
-          cache-read-only: true
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
           validate-wrappers: true
           dependency-graph: disabled
           build-scan-publish: false
@@ -36,6 +36,8 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
             'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
           bash tools/setup_ci_kotlin.sh "$RUNNER_TEMP/nyx-kotlin-2.2.10"
+      - name: Test owner-signing checker using disposable synthetic identities only
+        run: bash tools/test_cortex_signer.sh
       - name: Build real ARM64 debug, test, and non-debuggable fixture APKs
         env:
           NYX_KOTLINC: ${{ runner.temp }}/nyx-kotlin-2.2.10/kotlinc/bin/kotlinc
@@ -69,7 +71,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_7
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: -no-window -memory 3072 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: bash tools/test_nocturne_emulator.sh
       - name: Retain runtime evidence

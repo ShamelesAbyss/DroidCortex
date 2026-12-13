@@ -211,7 +211,7 @@ private fun TuningCard(state: NyxState, vm: NyxViewModel) {
             }
             if (performance.adaptiveThreads) {
                 Text(
-                    "A resident session keeps its existing thread count to avoid a hidden reload. Apply the new configuration only when idle.",
+                    "Observed governor thread policy is applied at the next native request boundary without reloading weights or interrupting a running request.",
                     color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp,
                 )
             }
@@ -244,12 +244,14 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
     )
     Card(colors = CardDefaults.cardColors(containerColor = Surface1), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle("HARDWARE CALIBRATION", "Opt-in, bounded, and stored locally")
+            SectionTitle("CORTEX OBSERVATORY", "Offline trials, exact validators and redacted exports")
             if (calibration == null) {
                 Text("No calibration has been recorded. NYX is using the capability heuristic above.", color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp)
             } else {
                 InfoRow("Model", calibration.modelPath.substringAfterLast('/'))
                 InfoRow("Best median", "${calibration.bestThreads} threads · ${formatRate(calibration.bestTokensPerSecond)} tokens/s")
+                if (calibration.cognition.isNotEmpty()) InfoRow("Fixed local tasks", "${calibration.cognition.count { it.passed }}/${calibration.cognition.size} passed exact validators")
+                calibration.cognition.forEach { trial -> InfoRow(trial.caseId, if (trial.passed) "PASS" else "FAIL") }
                 InfoRow("Measured", formatTime(calibration.measuredAtEpochMs))
                 InfoRow(
                     "Validity",
@@ -319,7 +321,7 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
                 Text(
                     "NYX will retune the resident model for a few thread counts and generate a very short fixed response each time. " +
                         "The trial budget is two minutes plus safe native cleanup, may warm the device, and temporarily interrupts chat until it finishes. " +
-                        "No objective may be running. Results are stored only on this device."
+                        "It also runs four fixed arithmetic, instruction, extraction and JSON tasks with exact validators. No objective may be running. Results stay on this device until you export them."
                 )
             },
             confirmButton = {

@@ -47,6 +47,10 @@ object NativeHostJniSmoke {
             NativeBindings.generateJson(arrayOf("user".toByteArray()), jsonContents, 0f, 128, 42, jsonSink)
             CortexJson.requireObject(jsonSink.finish())
             println("REAL_JNI_JSON_GRAMMAR_OK")
+            val measured = NativeBindings.metrics()
+            check(measured.size == 8 && measured.all { it >= 0 } && measured[0] == measured[1] + measured[2])
+            check(measured[3] > 0 && measured[5] > 0 && measured[7] > 0)
+            println("REAL_JNI_TIMING_ACCOUNTING_OK")
             // Abort after first streamed piece, then reuse the SAME loaded native context.
             NativeBindings.beginOperation()
             var cancelled = false

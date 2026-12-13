@@ -129,6 +129,9 @@ object PerformanceController {
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun encode(result: CalibrationResult): JSONObject = JSONObject().apply {
+        put("cognition", JSONArray().apply { result.cognition.forEach { c ->
+            put(JSONObject().put("caseId", c.caseId).put("passed", c.passed).put("tokens", c.tokens).put("elapsedMillis", c.elapsedMillis))
+        } })
         put("modelSha256", result.modelSha256)
         put("contextLength", result.contextLength)
         put("durationMillis", result.durationMillis)
@@ -148,6 +151,12 @@ object PerformanceController {
                     put("generationMillis", sample.generationMillis)
                     put("ttftMillis", sample.ttftMillis)
                     put("processPssKb", sample.processPssKb)
+                    put("prefillTokens", sample.prefillTokens)
+                    put("prefillMicros", sample.prefillMicros)
+                    put("decodedTokens", sample.decodedTokens)
+                    put("decodeMicros", sample.decodeMicros)
+                    put("reusedPromptTokens", sample.reusedPromptTokens)
+                    put("cachedTokenPositions", sample.cachedTokenPositions)
                     put("threads", sample.threads)
                     put("tokensPerSecond", sample.tokensPerSecond)
                     put("loadMillis", sample.loadMillis)
@@ -170,6 +179,12 @@ object PerformanceController {
                         loadMillis = sample.optLong("loadMillis"),
                         generatedTokens = sample.optInt("generatedTokens"),
                         generationMillis = sample.optDouble("generationMillis", 0.0),
+                        prefillTokens = if (sample.has("prefillTokens") && !sample.isNull("prefillTokens")) sample.getLong("prefillTokens") else null,
+                        prefillMicros = if (sample.has("prefillMicros") && !sample.isNull("prefillMicros")) sample.getLong("prefillMicros") else null,
+                        decodedTokens = if (sample.has("decodedTokens") && !sample.isNull("decodedTokens")) sample.getLong("decodedTokens") else null,
+                        decodeMicros = if (sample.has("decodeMicros") && !sample.isNull("decodeMicros")) sample.getLong("decodeMicros") else null,
+                        reusedPromptTokens = if (sample.has("reusedPromptTokens") && !sample.isNull("reusedPromptTokens")) sample.getLong("reusedPromptTokens") else null,
+                        cachedTokenPositions = if (sample.has("cachedTokenPositions") && !sample.isNull("cachedTokenPositions")) sample.getLong("cachedTokenPositions") else null,
                         ttftMillis = if (sample.has("ttftMillis") && !sample.isNull("ttftMillis")) sample.getDouble("ttftMillis") else null,
                         processPssKb = if (sample.has("processPssKb") && !sample.isNull("processPssKb")) sample.getLong("processPssKb") else null,
                     )
@@ -177,6 +192,10 @@ object PerformanceController {
             }
         }
         CalibrationResult(
+            cognition = json.optJSONArray("cognition")?.let { values -> (0 until values.length()).map { i ->
+                val c = values.getJSONObject(i)
+                CognitionObservation(c.getString("caseId"), c.getBoolean("passed"), c.getInt("tokens"), c.getLong("elapsedMillis"))
+            } } ?: emptyList(),
             modelSha256 = json.optString("modelSha256").takeIf { it.matches(Regex("[0-9a-f]{64}")) },
             contextLength = json.optInt("contextLength"),
             durationMillis = json.optLong("durationMillis"),

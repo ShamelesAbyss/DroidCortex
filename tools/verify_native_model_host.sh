@@ -75,7 +75,7 @@ timeout -k 10s 12m "$cmake_bin" --build "$OUT/build" --config Release \
 timeout -k 10s 90s java -Djava.library.path="$OUT/build" -cp "$tmp/host-test.jar:$annotation" \
     com.nyx.ai.nativeinference.NativeHostJniSmoke "$model" >"$OUT/jni.log" 2>&1
 for marker in REAL_JNI_PRE_CANCELLED_LOAD_OK REAL_JNI_GENERATION_OK REAL_JNI_CANCELLATION_OK \
-    REAL_JNI_SESSION_REUSE_OK REAL_JNI_THREAD_RETUNING_OK REAL_JNI_JSON_GRAMMAR_OK REAL_JNI_CALLBACK_EXCEPTION_OK REAL_JNI_REJECTED_MODEL_ISOLATION_OK \
+    REAL_JNI_SESSION_REUSE_OK REAL_JNI_THREAD_RETUNING_OK REAL_JNI_JSON_GRAMMAR_OK REAL_JNI_TIMING_ACCOUNTING_OK REAL_JNI_CALLBACK_EXCEPTION_OK REAL_JNI_REJECTED_MODEL_ISOLATION_OK \
     REAL_JNI_MODEL_RELOAD_RECOVERY_OK REAL_JNI_SAFE_UNLOAD_OK; do
     grep -aEq "^${marker}([[:space:]]|$)" "$OUT/jni.log"
 done

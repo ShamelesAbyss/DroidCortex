@@ -33,10 +33,10 @@ data class GgufMetadata(
         val heads = attentionHeads
         val kv = kvHeads ?: heads
         val embedding = embeddingLength
-        val headDim = if (embedding != null && heads != null && embedding % heads == 0) embedding / heads else null
+        val headDim = if (embedding != null && heads != null && heads > 0 && embedding % heads == 0) embedding / heads else null
         val k = keyLength ?: headDim
         val v = valueLength ?: headDim
-        val kvBytes = if (conventional && layers != null && kv != null && k != null && v != null) {
+        val kvBytes = if (conventional && heads != null && embedding != null && layers != null && kv != null && k != null && v != null) {
             checkedMultiply(checkedMultiply(checkedMultiply(layers.toLong(), allocatedContext.toLong()), kv.toLong()), (k.toLong() + v) * 2)
         } else null
         val attentionScratch = if (heads != null) checkedMultiply(

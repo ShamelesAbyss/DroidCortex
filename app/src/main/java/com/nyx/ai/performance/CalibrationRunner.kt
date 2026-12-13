@@ -28,6 +28,7 @@ class CalibrationRunner(private val context: Context) {
         val gate = CalibrationPlanner.gate(capabilities, modelLoaded = true, objectiveRunning = false)
         require(gate.allowed) { gate.reason ?: "Calibration is unavailable." }
         val samples = mutableListOf<CalibrationSample>()
+        val cognition = mutableListOf<CognitionObservation>()
         val startedAt = System.nanoTime()
         var modelHash: String? = null
         try {
@@ -63,12 +64,24 @@ class CalibrationRunner(private val context: Context) {
                             if (ttftNanos == null) ttftNanos = System.nanoTime() - generateStarted
                         }
                         val elapsedNanos = System.nanoTime() - generateStarted
+                        val timings = NativeRuntime.status.value.timings
                         val tokens = NativeRuntime.status.value.generatedTokens ?: 0
                         require(tokens > 0 && elapsedNanos > 0) { "Calibration generated no usable tokens." }
                         if (trial > 0) samples += CalibrationSample(threads, tokens * 1_000_000_000.0 / elapsedNanos,
                             setupMillis, tokens, elapsedNanos / 1_000_000.0, ttftNanos?.div(1_000_000.0),
-                            Debug.getPss().toLong())
+                            Debug.getPss().toLong(), timings?.prefillTokens, timings?.prefillMicros,
+                            timings?.decodedTokens, timings?.decodeMicros, timings?.reusedPromptTokens, timings?.cachedTokenPositions)
                     }
+                }
+                for (fixture in CortexCognition.fixtures) {
+                    currentCoroutineContext().ensureActive()
+                    require(CalibrationPlanner.gate(DeviceIntelligence.read(context), true, false).allowed)
+                    onProgress("Validating ${fixture.id}…")
+                    val started = System.nanoTime()
+                    val output = NativeRuntime.generate(path, listOf(ApiMessage("user", fixture.prompt)),
+                        original.copy(temperature = 0.0), NativeGenerationOptions(fixture.maxTokens, 42, fixture.jsonObject))
+                    cognition += CognitionObservation(fixture.id, CortexCognition.grade(fixture.id, output),
+                        NativeRuntime.status.value.generatedTokens ?: 0, (System.nanoTime() - started) / 1_000_000L)
                 }
             }
         } catch (cancel: CancellationException) {
@@ -82,6 +95,6 @@ class CalibrationRunner(private val context: Context) {
         CalibrationResult(path, File(path).length(), PerformanceController.runtimeVersion(), capabilities.fingerprint,
             System.currentTimeMillis(), best.threads, best.tokensPerSecond, samples,
             finalState.thermalStatus, finalState.batteryPercent, finalState.charging,
-            requireNotNull(modelHash), original.contextLength, (System.nanoTime() - startedAt) / 1_000_000L)
+            requireNotNull(modelHash), original.contextLength, (System.nanoTime() - startedAt) / 1_000_000L, cognition)
     }
 }

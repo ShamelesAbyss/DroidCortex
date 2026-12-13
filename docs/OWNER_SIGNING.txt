@@ -112,3 +112,9 @@ References:
 https://developer.android.com/studio/publish/app-signing
 https://github.com/FiloSottile/age/blob/main/doc/age.1.ronn
 https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments
+
+Successor environment-scoped secret names (owner provisions directly):
+CORTEX_KEYSTORE_BASE64, CORTEX_STORE_PASSWORD, CORTEX_KEY_PASSWORD.
+Certificate alias: droidcortex-release. Only the public certificate hash belongs in
+signing/production-certificate.sha256. The protected diagnostic requires the literal
+VERIFY_OWNER_IDENTITY and owner environment review; it makes no APK or release.

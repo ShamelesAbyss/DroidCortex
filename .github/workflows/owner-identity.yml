@@ -1,0 +1,30 @@
+name: Verify owner signing identity (no APK or publication)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        required: true
+        description: Enter VERIFY_OWNER_IDENTITY to request the protected diagnostic
+        type: string
+permissions:
+  contents: read
+jobs:
+  identity:
+    if: github.repository == 'ShamelesAbyss/DroidCortex' && github.ref == 'refs/heads/main' && inputs.confirmation == 'VERIFY_OWNER_IDENTITY'
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify matching owner certificate and private entry without publication
+        env:
+          CORTEX_KEYSTORE_BASE64: ${{ secrets.CORTEX_KEYSTORE_BASE64 }}
+          CORTEX_STORE_PASSWORD: ${{ secrets.CORTEX_STORE_PASSWORD }}
+          CORTEX_KEY_PASSWORD: ${{ secrets.CORTEX_KEY_PASSWORD }}
+        run: bash tools/check_cortex_signer.sh
