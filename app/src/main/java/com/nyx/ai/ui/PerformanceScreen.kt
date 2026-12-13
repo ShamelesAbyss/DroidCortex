@@ -290,7 +290,7 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
                 }
             }
             Text(
-                "Calibration reloads the model for up to ${CalibrationPlanner.MAX_CONFIGS} thread configurations, generates at most ${CalibrationPlanner.MAX_OUTPUT_TOKENS} tokens each, and stops within ${CalibrationPlanner.TOTAL_BUDGET_MILLIS / 1000} seconds. It never starts automatically.",
+                "Calibration retunes the resident model for up to ${CalibrationPlanner.MAX_CONFIGS} thread configurations, generates at most ${CalibrationPlanner.MAX_OUTPUT_TOKENS} tokens each, and requests cancellation after ${CalibrationPlanner.TOTAL_BUDGET_MILLIS / 1000} seconds; native cleanup may take longer. It never starts automatically.",
                 color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp,
             )
         }
@@ -302,8 +302,8 @@ private fun CalibrationCard(state: NyxState, vm: NyxViewModel, capabilities: Dev
             title = { Text("Run bounded native calibration?") },
             text = {
                 Text(
-                    "NYX will reload the resident model for a few thread counts and generate a very short fixed response each time. " +
-                        "This can take up to two minutes, may warm the device, and temporarily interrupts chat until it finishes. " +
+                    "NYX will retune the resident model for a few thread counts and generate a very short fixed response each time. " +
+                        "The trial budget is two minutes plus safe native cleanup, may warm the device, and temporarily interrupts chat until it finishes. " +
                         "No objective may be running. Results are stored only on this device."
                 )
             },

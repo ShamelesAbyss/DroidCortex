@@ -5,6 +5,8 @@ import com.nyx.ai.nativeinference.NativeGenerationOptions
 import com.nyx.ai.nativeinference.NativePhase
 import com.nyx.ai.nativeinference.NativeRuntime
 import com.nyx.ai.network.ApiMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -31,14 +33,15 @@ class CalibrationRunner(private val context: Context) {
 
         val candidates = CalibrationPlanner.candidateThreads(capabilities, original.cpuThreads)
         val samples = mutableListOf<CalibrationSample>()
-        val startedAt = System.currentTimeMillis()
+        val startedAt = System.nanoTime()
         try {
             for (threads in candidates) {
-                if (System.currentTimeMillis() - startedAt >= CalibrationPlanner.TOTAL_BUDGET_MILLIS) break
+                val remainingMillis = CalibrationPlanner.TOTAL_BUDGET_MILLIS - (System.nanoTime() - startedAt) / 1_000_000L
+                if (remainingMillis <= 0) break
                 val observed = DeviceIntelligence.read(context)
                 if (observed.thermalStatus >= 3) break
                 onProgress("Measuring $threads native threads…")
-                val measured = runCatching {
+                val measured = try { withTimeout(remainingMillis) {
                     val loadStarted = System.nanoTime()
                     NativeRuntime.load(path, original.copy(cpuThreads = threads))
                     val loadMillis = (System.nanoTime() - loadStarted) / 1_000_000L
@@ -61,7 +64,9 @@ class CalibrationRunner(private val context: Context) {
                             generatedTokens = tokens,
                         )
                     }
-                }.getOrNull()
+                } } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) { null }
                 if (measured != null) samples += measured
             }
         } finally {

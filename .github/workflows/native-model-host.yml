@@ -44,5 +44,6 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
           path: |
+            ${{ runner.temp }}/nyx-native-evidence/benchmark/*
             ${{ runner.temp }}/nyx-native-evidence/*.log
             ${{ runner.temp }}/nyx-native-evidence/verification.txt
