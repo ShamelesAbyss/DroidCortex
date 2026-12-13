@@ -318,6 +318,36 @@ class NativeSessionRuntimeTest {
         runtime.unload()
     } }
 
+    @Test(timeout = 15000) fun calibrationCannotResurrectEvictedWeights() = NativeBedrockFixture.directory { directory -> runBlocking {
+        val file = NativeBedrockFixture.model(directory)
+        val backend = FakeBackend()
+        val runtime = runtime(backend)
+        runtime.load(file.path, options)
+        val version = runtime.residencyVersion
+        runtime.unload()
+        assertFalse(runtime.configureResidentIfUnchanged(file.path, options, version))
+        expectCancellation { runtime.generate(file.path, listOf(ApiMessage("user","fixture")), options,
+            NativeGenerationOptions(expectedResidencyVersion = version)) { } }
+        assertEquals(1, backend.loadCalls.get())
+        assertEquals(0, backend.generateCalls.get())
+        assertEquals(NativePhase.UNLOADED, runtime.status.value.phase)
+    } }
+
+    @Test(timeout = 15000) fun calibrationRestorationCannotReplaceANewlySelectedModel() = NativeBedrockFixture.directory { directory -> runBlocking {
+        val first = NativeBedrockFixture.model(directory,"first.gguf")
+        val second = NativeBedrockFixture.model(directory,"second.gguf")
+        val backend = FakeBackend()
+        val runtime = runtime(backend)
+        runtime.load(first.path, options)
+        val version = runtime.residencyVersion
+        assertTrue(runtime.configureResidentIfUnchanged(first.path, options.copy(cpuThreads=2), version))
+        runtime.load(second.path, options)
+        assertFalse(runtime.configureResidentIfUnchanged(first.path, options, version))
+        assertEquals(second.path, runtime.status.value.modelPath)
+        assertEquals(3, backend.loadCalls.get())
+        runtime.unload()
+    } }
+
     private val options = InferenceOptions(contextLength = 513)
     private fun runtime(backend: FakeBackend) = NativeSessionRuntime({ metadata, size, context ->
         nativeAdmission(metadata, size, context, 8L * 1024 * 1024 * 1024, 0, false, 512)

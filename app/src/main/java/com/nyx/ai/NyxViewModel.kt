@@ -532,6 +532,9 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Re-load the resident model with the current tuning. Only valid at an idle, non-objective boundary. */
     fun applyPerformanceToNative() {
+        if (PerformanceController.state.value.calibrationRunning) {
+            _state.update { it.copy(error = "Stop calibration before changing the native model configuration.") }; return
+        }
         val current = _state.value
         if (current.diagnosticRunning || current.isGenerating || current.agentRunning || current.workflowRunning || current.objectiveRunning ||
             ExecutionMonitor.state.value.running) {
@@ -579,6 +582,7 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
                 return
             }
         }
+        if (!reserveInference()) { _state.update { it.copy(error = "Another inference operation is running.") }; return }
         viewModelScope.launch {
             PerformanceController.setCalibrationRunning(true, "Calibration started…")
             try {
@@ -591,6 +595,7 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(error = e.message ?: "Calibration failed.") }
                 PerformanceController.setCalibrationRunning(false, e.message ?: "Calibration failed.")
             } finally {
+                releaseInference()
                 if (PerformanceController.state.value.calibrationRunning) {
                     PerformanceController.setCalibrationRunning(false, PerformanceController.state.value.message)
                 }
@@ -688,6 +693,9 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
         refreshNativeModels(); refreshModels()
     }
     fun loadNativeModel(model: NativeModel) {
+        if (PerformanceController.state.value.calibrationRunning) {
+            _state.update { it.copy(error = "Stop calibration before changing the native model configuration.") }; return
+        }
         if (_state.value.diagnosticRunning) { _state.update { it.copy(error = "Wait for the model diagnostic to finish.") }; return }
         if (_state.value.isGenerating || _state.value.agentRunning || _state.value.workflowRunning || ExecutionMonitor.state.value.running) return
         viewModelScope.launch {

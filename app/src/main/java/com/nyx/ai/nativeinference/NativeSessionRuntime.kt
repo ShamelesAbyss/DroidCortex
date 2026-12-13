@@ -60,6 +60,8 @@ internal class NativeSessionRuntime(
     @Volatile private var loadedOptions: InferenceOptions? = null
     @Volatile private var libraryLoaded = false
     private val cancellationEpoch = AtomicLong()
+    private val residencyRevision = AtomicLong()
+    val residencyVersion: Long get() = residencyRevision.get()
     // Serialize epoch transitions and the corresponding JNI flag changes, not native work.
     private val operationFence = Any()
     val currentOptions: InferenceOptions? get() = loadedOptions
@@ -95,6 +97,11 @@ internal class NativeSessionRuntime(
         }
         require(generation.maxOutputTokens in 1..4096)
         mutex.withLock {
+            // A benchmark lease cannot reload or switch a session after eviction.
+            if (generation.expectedResidencyVersion != null &&
+                (generation.expectedResidencyVersion != residencyVersion || !status.value.loaded ||
+                    status.value.modelPath != File(modelPath).canonicalPath || loadedOptions?.contextLength != options.contextLength))
+                throw CancellationException("Native residency changed; calibration stopped")
             // One request lifetime includes both setup and generation.
             loadLocked(modelPath, options, requestEpoch)
             checkCancellation(requestEpoch)
@@ -194,7 +201,15 @@ internal class NativeSessionRuntime(
             throw error
         }
     }
+    suspend fun configureResidentIfUnchanged(path: String, options: InferenceOptions, version: Long): Boolean = ioRequest { epoch ->
+        mutex.withLock {
+            if (residencyVersion != version || !status.value.loaded || status.value.modelPath != File(path).canonicalPath ||
+                loadedOptions?.contextLength != options.contextLength) false
+            else { loadLocked(path, options, epoch); true }
+        }
+    }
     private fun unloadLocked() {
+        residencyRevision.incrementAndGet()
         if (libraryLoaded) backend.unload()
         loadedOptions = null
         mutableStatus.value = NativeRuntimeStatus()

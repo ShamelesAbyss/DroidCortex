@@ -23,6 +23,7 @@ class CalibrationRunner(private val context: Context) {
         val path = status.modelPath
         require(status.loaded && path != null) { "Load a native GGUF model before calibrating." }
         require(status.phase == NativePhase.READY) { "Wait for active native generation to finish." }
+        val residency = NativeRuntime.residencyVersion
         val original = NativeRuntime.currentOptions ?: error("Native options unavailable.")
         val capabilities = DeviceIntelligence.read(context)
         val gate = CalibrationPlanner.gate(capabilities, modelLoaded = true, objectiveRunning = false)
@@ -54,13 +55,14 @@ class CalibrationRunner(private val context: Context) {
                         require(CalibrationPlanner.gate(observed, true, false).allowed) { "Calibration stopped by thermal/battery safety gate." }
                         onProgress("$threads threads · ${if (trial == 0) "warmup" else "trial $trial/${CalibrationPlanner.MEASURED_TRIALS}"}")
                         val loadStarted = System.nanoTime()
-                        NativeRuntime.load(path, options)
+                        if (!NativeRuntime.configureResidentIfUnchanged(path, options, residency))
+                            throw CancellationException("Native model was evicted or changed; calibration stopped")
                         val setupMillis = (System.nanoTime() - loadStarted) / 1_000_000L
                         val generateStarted = System.nanoTime()
                         var ttftNanos: Long? = null
                         NativeRuntime.generate(path,
                             listOf(ApiMessage("user", "Reply with the single word READY.")), options,
-                            NativeGenerationOptions(CalibrationPlanner.MAX_OUTPUT_TOKENS, 42)) {
+                            NativeGenerationOptions(CalibrationPlanner.MAX_OUTPUT_TOKENS, 42, expectedResidencyVersion = residency)) {
                             if (ttftNanos == null) ttftNanos = System.nanoTime() - generateStarted
                         }
                         val elapsedNanos = System.nanoTime() - generateStarted
@@ -79,7 +81,7 @@ class CalibrationRunner(private val context: Context) {
                     onProgress("Validating ${fixture.id}…")
                     val started = System.nanoTime()
                     val output = NativeRuntime.generate(path, listOf(ApiMessage("user", fixture.prompt)),
-                        original.copy(temperature = 0.0), NativeGenerationOptions(fixture.maxTokens, 42, fixture.jsonObject))
+                        original.copy(temperature = 0.0), NativeGenerationOptions(fixture.maxTokens, 42, fixture.jsonObject, residency))
                     cognition += CognitionObservation(fixture.id, CortexCognition.grade(fixture.id, output),
                         NativeRuntime.status.value.generatedTokens ?: 0, (System.nanoTime() - started) / 1_000_000L)
                 }
@@ -88,7 +90,9 @@ class CalibrationRunner(private val context: Context) {
             throw cancel // Do not save incomplete samples or continue after Stop/deadline.
         } finally {
             // The native cancellation fence joins active work before restoration.
-            withContext(NonCancellable) { NativeRuntime.load(path, original) }
+            withContext(NonCancellable) {
+                NativeRuntime.configureResidentIfUnchanged(path, original, residency)
+            }
         }
         val best = CalibrationPlanner.selectBest(samples) ?: error("No usable calibration samples.")
         val finalState = DeviceIntelligence.read(context)

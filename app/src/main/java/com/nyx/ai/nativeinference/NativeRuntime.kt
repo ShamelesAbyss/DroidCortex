@@ -35,7 +35,7 @@ data class NativeRuntimeStatus(
 ) {
     val loaded: Boolean get() = modelPath != null && phase in setOf(NativePhase.READY, NativePhase.GENERATING)
 }
-data class NativeGenerationOptions(val maxOutputTokens: Int = 512, val seed: Int = -1, val jsonObject: Boolean = false)
+data class NativeGenerationOptions(val maxOutputTokens: Int = 512, val seed: Int = -1, val jsonObject: Boolean = false, val expectedResidencyVersion: Long? = null)
 data class NativeAdmission(val admitted: Boolean, val availableMemBytes: Long, val safetyMarginBytes: Long, val estimate: NativeMemoryEstimate, val reason: String)
 
 /** Single production session. The test seam is internal and cannot change process-global JNI ownership. */
@@ -62,6 +62,9 @@ object NativeRuntime {
     private val session = NativeSessionRuntime(::admission)
     val status: StateFlow<NativeRuntimeStatus> get() = session.status
     val currentOptions: InferenceOptions? get() = session.currentOptions
+    internal val residencyVersion: Long get() = session.residencyVersion
+    internal suspend fun configureResidentIfUnchanged(path: String, options: InferenceOptions, version: Long): Boolean =
+        session.configureResidentIfUnchanged(path, options, version)
 
     /** Stores application context only. */
     @Synchronized
