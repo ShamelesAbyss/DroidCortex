@@ -19,21 +19,21 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.VisualTransformation
 
-val PrismObsidian = Color(0xFF09090D)
-val PrismSurface = Color(0xFF14141F)
+val PrismObsidian = Color(0xFF0A0D14)
+val PrismSurface = Color(0xFF141923)
 val PrismMuted = Color(0xFFBCB9CB)
-val PrismBrand = Color(0xFFA78BFA)
+val PrismBrand = Color(0xFFAA85FF)
 val LocalPrismAccent = staticCompositionLocalOf { PrismBrand }
 
 enum class PrismDestination(val title: String, val subtitle: String, val accent: Color) {
-    CHAT("Chat", "Conversations and responses", Color(0xFF67DDEB)),
+    CHAT("Chat", "Conversations and responses", Color(0xFF43CEFF)),
     MODELS("Models", "Providers, local models and recovery", Color(0xFF67DCC4)),
     AGENTS("Agents", "Roles, instructions and capabilities", Color(0xFFF3C46E)),
     AUTONOMY("Autonomy", "Missions, results and authorized work", PrismBrand),
     ARSENAL("Arsenal", "Skills and offline procedures", Color(0xFFDE9AF0)),
     GATEWAYS("Gateways", "Connections, health and tools", Color(0xFF91B9FF)),
     WORKFLOWS("Workflows", "Compose and run agent sequences", Color(0xFFFFAB98)),
-    PERFORMANCE("Performance", "Resources and measured tuning", Color(0xFF72D6A3)),
+    PERFORMANCE("Performance", "Cortex observatory and measured inference", Color(0xFF43CEFF)),
     SETTINGS("Settings", "Connections, privacy and policy", Color(0xFFC3BCD8));
 }
 

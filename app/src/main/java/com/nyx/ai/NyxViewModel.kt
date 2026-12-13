@@ -111,7 +111,7 @@ import java.util.UUID
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-private const val DEFAULT_ENDPOINT = "http://127.0.0.1:11434"
+private const val DEFAULT_ENDPOINT = "native://local"
 
 data class NyxState(
     val endpoint: String = DEFAULT_ENDPOINT,

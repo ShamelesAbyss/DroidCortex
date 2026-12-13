@@ -73,7 +73,7 @@ jobs:
           profile: pixel_7
           emulator-options: -no-window -memory 3072 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
-          script: bash tools/test_nocturne_emulator.sh
+          script: timeout -k 15s 900s bash tools/test_nocturne_emulator.sh
       - name: Retain runtime evidence
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4

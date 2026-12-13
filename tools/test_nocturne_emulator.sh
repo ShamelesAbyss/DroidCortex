@@ -27,9 +27,14 @@ adb uninstall com.droidcortex.ai
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 class=com.nyx.ai.ui.prism.PrismFoldViewportInstrumentedTest,com.nyx.ai.ui.prism.PrismScreensInstrumentedTest,com.nyx.ai.migration.PortableTransferInstrumentedTest
-adb shell am instrument -w -r -e class "$class" com.droidcortex.ai.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
+timeout -k 15s 360s adb shell am instrument -w -r -e class "$class" com.droidcortex.ai.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
 grep -Eq '^OK \([1-9][0-9]* tests?\)' "$out/instrumentation.txt"
 if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED' "$out/instrumentation.txt"; then exit 1; fi
+mkdir -p "$out/screenshots"
+for screen in Chat Models Agents Autonomy Arsenal Gateways Workflows Performance Settings; do
+    adb exec-out run-as com.droidcortex.ai cat "files/genesis-screenshots/$screen.png" > "$out/screenshots/$screen.png"
+    test -s "$out/screenshots/$screen.png"
+done
 
 # Offline generation in the real ARM64 JNI library under emulator translation.
 # Network is used only to stage a public checksum-pinned fixture, never inference.
@@ -41,7 +46,7 @@ printf '%s  %s\n' 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c
 adb exec-in run-as com.droidcortex.ai tee files/singularity-real.gguf < "$model" > /dev/null
 adb shell svc wifi disable
 adb shell svc data disable
-adb shell am instrument -w -r \
+timeout -k 15s 360s adb shell am instrument -w -r \
   -e class com.nyx.ai.nativeinference.NativeRealModelTest,com.nyx.ai.nativeinference.NativeBedrockRepositoryRecoveryTest,com.nyx.ai.nativeinference.NativeModelRepositoryTest \
   -e modelPath /data/user/0/com.droidcortex.ai/files/singularity-real.gguf \
   com.droidcortex.ai.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/real-model-instrumentation.txt"
