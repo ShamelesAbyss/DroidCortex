@@ -17,6 +17,7 @@
         android:roundIcon="@mipmap/cortex_launcher"
         android:theme="@style/Theme.Nyx"
         android:supportsRtl="true">
+        <meta-data android:name="com.droidcortex.ai.SOURCE_SHA" android:value="${cortexSourceSha}" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

@@ -15,6 +15,8 @@ object CalibrationReport {
         put("modelSha256", result.modelSha256 ?: JSONObject.NULL)
         put("modelBytes", result.modelSizeBytes)
         put("appVersion", result.runtimeVersion)
+        put("sourceSha", result.sourceSha ?: JSONObject.NULL)
+        put("deviceOs", result.deviceDescription ?: JSONObject.NULL)
         put("engineCommit", "09338b85e8b230742fa56f93a1d9f0bf006ca2d3")
         put("backend", "CPU")
         put("requestedContext", result.contextLength.takeIf { it > 0 } ?: JSONObject.NULL)

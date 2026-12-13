@@ -156,6 +156,8 @@ data class CalibrationResult(
     val contextLength: Int = 0,
     val durationMillis: Long = 0,
     val cognition: List<CognitionObservation> = emptyList(),
+    val sourceSha: String? = null,
+    val deviceDescription: String? = null,
 ) {
     fun isValidFor(modelPath: String, modelSizeBytes: Long, runtimeVersion: String, deviceFingerprint: String): Boolean =
         this.modelPath == modelPath &&

@@ -13,6 +13,9 @@ android {
 
     defaultConfig {
         applicationId = "com.droidcortex.ai"
+        val sourceSha = providers.environmentVariable("GITHUB_SHA").orElse("unknown").get()
+        require(sourceSha == "unknown" || sourceSha.matches(Regex("[0-9a-f]{40}"))) { "Invalid build source SHA" }
+        manifestPlaceholders["cortexSourceSha"] = sourceSha
         minSdk = 26
         targetSdk = 37
         // Singularity development candidate; publishing and owner signing remain separate gates.

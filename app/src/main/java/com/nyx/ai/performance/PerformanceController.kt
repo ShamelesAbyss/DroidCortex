@@ -132,6 +132,8 @@ object PerformanceController {
         put("cognition", JSONArray().apply { result.cognition.forEach { c ->
             put(JSONObject().put("caseId", c.caseId).put("passed", c.passed).put("tokens", c.tokens).put("elapsedMillis", c.elapsedMillis))
         } })
+        put("sourceSha", result.sourceSha)
+        put("deviceDescription", result.deviceDescription)
         put("modelSha256", result.modelSha256)
         put("contextLength", result.contextLength)
         put("durationMillis", result.durationMillis)
@@ -196,6 +198,8 @@ object PerformanceController {
                 val c = values.getJSONObject(i)
                 CognitionObservation(c.getString("caseId"), c.getBoolean("passed"), c.getInt("tokens"), c.getLong("elapsedMillis"))
             } } ?: emptyList(),
+            sourceSha = json.optString("sourceSha").takeIf { it.matches(Regex("[0-9a-f]{40}")) },
+            deviceDescription = json.optString("deviceDescription").takeIf { it.isNotBlank() && it.length <= 256 },
             modelSha256 = json.optString("modelSha256").takeIf { it.matches(Regex("[0-9a-f]{64}")) },
             contextLength = json.optInt("contextLength"),
             durationMillis = json.optLong("durationMillis"),

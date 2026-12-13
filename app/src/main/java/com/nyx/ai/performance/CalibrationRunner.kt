@@ -95,6 +95,10 @@ class CalibrationRunner(private val context: Context) {
         CalibrationResult(path, File(path).length(), PerformanceController.runtimeVersion(), capabilities.fingerprint,
             System.currentTimeMillis(), best.threads, best.tokensPerSecond, samples,
             finalState.thermalStatus, finalState.batteryPercent, finalState.charging,
-            requireNotNull(modelHash), original.contextLength, (System.nanoTime() - startedAt) / 1_000_000L, cognition)
+            requireNotNull(modelHash), original.contextLength, (System.nanoTime() - startedAt) / 1_000_000L, cognition,
+            sourceSha = runCatching { context.packageManager.getApplicationInfo(context.packageName,
+                android.content.pm.PackageManager.GET_META_DATA).metaData?.getString("com.droidcortex.ai.SOURCE_SHA") }
+                .getOrNull()?.takeIf { it.matches(Regex("[0-9a-f]{40}")) },
+            deviceDescription = "${capabilities.manufacturer} ${capabilities.model}; Android ${capabilities.androidRelease}; API ${capabilities.sdkInt}")
     }
 }
