@@ -1,5 +1,6 @@
 #include "nyx_session.h"
 #include "nyx_context.h"
+#include "cortex_json_grammar.h"
 #include "llama.h"
 #include <algorithm>
 #include <cmath>
@@ -123,7 +124,7 @@ int Session::load(const std::string & path, int context, int threads) {
 }
 int Session::generate(const std::vector<std::pair<std::string, std::string>> & messages,
                       float temperature, int max_tokens, uint32_t seed,
-                      const std::function<void(const std::string &)> & emit) {
+                      const std::function<void(const std::string &)> & emit, bool json_object) {
     check_cancelled();
     if (!context_ || !model_) throw std::runtime_error("No native model loaded");
     if (messages.empty() || messages.size() > 256 || max_tokens < 1 || max_tokens > 4096 ||
@@ -178,6 +179,12 @@ int Session::generate(const std::vector<std::pair<std::string, std::string>> & m
     MemoryReset reset{context_, &cached_tokens_};
     SamplerPtr sampler(llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
     if (!sampler) throw std::bad_alloc();
+    if (json_object) {
+        // Constrain before candidate selection; syntax is not tool authority.
+        auto * grammar = llama_sampler_init_grammar(vocab, CORTEX_JSON_GRAMMAR, "root");
+        if (!grammar) throw std::runtime_error("Cortex JSON grammar initialization failed");
+        llama_sampler_chain_add(sampler.get(), grammar);
+    }
     if (temperature == 0) {
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
     } else {

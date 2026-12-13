@@ -1,5 +1,6 @@
 # DroidCortex engineering instructions
 
+- Repository must remain PUBLIC and open-source; do not independently change visibility, ownership, licensing or distribution restrictions. Production signing material stays private.
 - Product DroidCortex AI, Cortex Engine; application ID com.droidcortex.ai.
 - Preserve all inherited history, licenses, artwork and the owner's final README dedication verbatim.
 - Kotlin/Compose primary; JNI/NDK numerical kernels; no mandatory cloud, root, Termux or Ollama.

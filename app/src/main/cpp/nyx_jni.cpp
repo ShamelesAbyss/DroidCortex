@@ -45,9 +45,8 @@ Java_com_nyx_ai_nativeinference_NativeBindings_unload(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(operation_mutex);
     session.unload();
 }
-extern "C" JNIEXPORT jint JNICALL
-Java_com_nyx_ai_nativeinference_NativeBindings_generate(JNIEnv * env, jobject, jobjectArray roles,
-        jobjectArray contents, jfloat temperature, jint max_tokens, jint seed, jobject sink) {
+static jint generate_impl(JNIEnv * env, jobjectArray roles,
+        jobjectArray contents, jfloat temperature, jint max_tokens, jint seed, jobject sink, bool json_object) {
     std::lock_guard<std::mutex> lock(operation_mutex);
     try {
         if (!roles || !contents || !sink) throw std::invalid_argument("Null generation arguments");
@@ -80,6 +79,16 @@ Java_com_nyx_ai_nativeinference_NativeBindings_generate(JNIEnv * env, jobject, j
                 if (!env->ExceptionCheck()) env->CallVoidMethod(sink, on_bytes, data);
                 env->DeleteLocalRef(data);
                 if (env->ExceptionCheck()) throw JavaException();
-            });
+            }, json_object);
     } catch (...) { translate(env); return 0; }
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_nyx_ai_nativeinference_NativeBindings_generate(JNIEnv * env, jobject, jobjectArray roles,
+        jobjectArray contents, jfloat temperature, jint max_tokens, jint seed, jobject sink) {
+    return generate_impl(env, roles, contents, temperature, max_tokens, seed, sink, false);
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_nyx_ai_nativeinference_NativeBindings_generateJson(JNIEnv * env, jobject, jobjectArray roles,
+        jobjectArray contents, jfloat temperature, jint max_tokens, jint seed, jobject sink) {
+    return generate_impl(env, roles, contents, temperature, max_tokens, seed, sink, true);
 }

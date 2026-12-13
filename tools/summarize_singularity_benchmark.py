@@ -9,6 +9,17 @@ from pathlib import Path
 out = Path(sys.argv[1])
 raw = {}
 summary = {}
+exit_codes = {v: int((out / f'{v}-exit-code.txt').read_text()) for v in ('control', 'candidate')}
+if any(exit_codes.values()):
+    failure = dict(schema_version=1, scope='Linux x86_64 host CPU, not Android or GPU',
+                   comparison_qualified=False, exit_codes=exit_codes, control_sha=sys.argv[2],
+                   candidate_sha=sys.argv[3], model_sha256=sys.argv[4],
+                   reason='Bounded benchmark process timed out; raw logs retained. No comparable timing result.')
+    (out / 'benchmark.json').write_text(json.dumps(failure, indent=2) + '\n')
+    (out / 'benchmark.md').write_text('# Host comparison UNQUALIFIED\n\nA bounded process timed out. No speedup is established.\n')
+    print('BENCHMARK_UNQUALIFIED timeout; native correctness results remain separately recorded')
+    sys.exit(0)
+
 for variant in ('control', 'candidate'):
     trials = [json.loads(line) for line in (out / f'{variant}.jsonl').read_text().splitlines()]
     if len(trials) != 10 or any(not t['greedy_match'] or t['generated_tokens'] <= 0 for t in trials):

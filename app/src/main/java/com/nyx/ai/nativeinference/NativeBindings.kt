@@ -13,6 +13,7 @@ internal object NativeBindings {
     external fun cancel()
     external fun load(path: ByteArray, context: Int, threads: Int): Int
     external fun unload()
+    external fun generateJson(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int
     external fun generate(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int
 }
 

@@ -25,7 +25,7 @@ public:
     void unload() noexcept;
     int generate(const std::vector<std::pair<std::string, std::string>> & messages,
                  float temperature, int max_tokens, uint32_t seed,
-                 const std::function<void(const std::string &)> & emit);
+                 const std::function<void(const std::string &)> & emit, bool json_object = false);
 private:
     static bool abort_cb(void * data);
     static bool progress_cb(float, void * data);

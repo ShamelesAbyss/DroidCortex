@@ -39,6 +39,10 @@ class NativeRealModelTest {
                 NativeRuntime.load(file.path, retuned)
                 assertEquals(3, NativeRuntime.currentOptions!!.cpuThreads)
                 assertEquals(output, NativeRuntime.generate(file.path, messages, retuned, NativeGenerationOptions(32, 42)))
+                val json = NativeRuntime.generate(file.path,
+                    listOf(ApiMessage("user", "Return a JSON object with key answer and value Paris.")),
+                    options, NativeGenerationOptions(128, 42, jsonObject = true))
+                CortexJson.requireObject(json)
                 val first = CompletableDeferred<Unit>()
                 val request = async {
                     NativeRuntime.generate(file.path, messages, options, NativeGenerationOptions(512, 42)) {

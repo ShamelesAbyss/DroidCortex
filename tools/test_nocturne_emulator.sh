@@ -26,7 +26,7 @@ adb exec-out screencap -p >"$out/release-screen.png"
 adb uninstall com.droidcortex.ai
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-class=com.nyx.ai.ui.prism.PrismFoldViewportInstrumentedTest,com.nyx.ai.ui.prism.PrismScreensInstrumentedTest
+class=com.nyx.ai.ui.prism.PrismFoldViewportInstrumentedTest,com.nyx.ai.ui.prism.PrismScreensInstrumentedTest,com.nyx.ai.migration.PortableTransferInstrumentedTest
 adb shell am instrument -w -r -e class "$class" com.droidcortex.ai.test/androidx.test.runner.AndroidJUnitRunner | tee "$out/instrumentation.txt"
 grep -Eq '^OK \([1-9][0-9]* tests?\)' "$out/instrumentation.txt"
 if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED' "$out/instrumentation.txt"; then exit 1; fi

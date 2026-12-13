@@ -1696,13 +1696,16 @@ private fun SettingsScreen(state: NyxState, vm: NyxViewModel) {
     var externalConsent by rememberSaveable(state.externalConsent) { mutableStateOf(state.externalConsent) }
     val openAiEndpoint = endpoint.trimEnd('/').substringBefore('?').endsWith("/v1", ignoreCase = true)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { SectionIntro("Privacy & performance", "NYX stores app data locally. Network requests target the endpoint below; no account, analytics, or cloud backend is built in.") }
+        item { SectionIntro("Privacy & performance", "DroidCortex stores app data locally. Network requests target the endpoint below; no account, analytics, or cloud backend is built in.") }
         item {
             com.nyx.ai.ui.prism.PrismActionRow {
                 listOf("Connections", "Inference", "Autonomy", "Advanced").forEach { group ->
                     androidx.compose.material3.FilterChip(modifier = Modifier.testTag("prism_settings_$group"), selected = settingsGroup == group, onClick = { settingsGroup = group }, label = { Text(group) })
                 }
             }
+        }
+        if (settingsGroup == "Advanced") item {
+            com.nyx.ai.migration.PortableTransferCard(state.isGenerating || state.agentRunning || state.workflowRunning || state.objectiveRunning)
         }
         if (settingsGroup == "Connections") {
 

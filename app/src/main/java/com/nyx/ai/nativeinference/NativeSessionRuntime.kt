@@ -28,6 +28,8 @@ internal interface NativeBackend {
     fun cancel()
     fun load(path: ByteArray, context: Int, threads: Int): Int
     fun unload()
+    fun generateJson(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int =
+        throw UnsupportedOperationException("This backend does not implement constrained JSON")
     fun generate(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int
 }
 
@@ -37,6 +39,8 @@ private object JniNativeBackend : NativeBackend {
     override fun cancel() = NativeBindings.cancel()
     override fun load(path: ByteArray, context: Int, threads: Int): Int = NativeBindings.load(path, context, threads)
     override fun unload() = NativeBindings.unload()
+    override fun generateJson(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int =
+        NativeBindings.generateJson(roles, contents, temperature, maxTokens, seed, sink)
     override fun generate(roles: Array<ByteArray>, contents: Array<ByteArray>, temperature: Float, maxTokens: Int, seed: Int, sink: NativeTokenSink): Int =
         NativeBindings.generate(roles, contents, temperature, maxTokens, seed, sink)
 }
@@ -101,10 +105,12 @@ internal class NativeSessionRuntime(
                         if (cancellationEpoch.get() != requestEpoch) throw CancellationException("Native inference cancelled")
                         onToken(it)
                     }
-                    val tokens = backend.generate(messages.map { it.role.toByteArray(Charsets.UTF_8) }.toTypedArray(),
+                    val generateNative = if (generation.jsonObject) backend::generateJson else backend::generate
+                    val tokens = generateNative(messages.map { it.role.toByteArray(Charsets.UTF_8) }.toTypedArray(),
                         messages.map { it.content.toByteArray(Charsets.UTF_8) }.toTypedArray(),
                         options.temperature.toFloat(), generation.maxOutputTokens, generation.seed, sink)
                     val text = sink.finish()
+                    if (generation.jsonObject) CortexJson.requireObject(text)
                     mutableStatus.value = mutableStatus.value.copy(generatedTokens = tokens)
                     text
                 }

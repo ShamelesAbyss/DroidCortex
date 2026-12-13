@@ -41,6 +41,12 @@ object NativeHostJniSmoke {
             val retunedCount = NativeBindings.generate(roles, contents, 0f, 32, 42, retuned)
             check(retunedCount == generated && retuned.finish() == completed) { "Retuning changed greedy output" }
             println("REAL_JNI_THREAD_RETUNING_OK")
+            NativeBindings.beginOperation()
+            val jsonSink = NativeTokenSink { }
+            val jsonContents = arrayOf("Return a JSON object with key answer and value Paris.").map { it.toByteArray(Charsets.UTF_8) }.toTypedArray()
+            NativeBindings.generateJson(arrayOf("user".toByteArray()), jsonContents, 0f, 128, 42, jsonSink)
+            CortexJson.requireObject(jsonSink.finish())
+            println("REAL_JNI_JSON_GRAMMAR_OK")
             // Abort after first streamed piece, then reuse the SAME loaded native context.
             NativeBindings.beginOperation()
             var cancelled = false
