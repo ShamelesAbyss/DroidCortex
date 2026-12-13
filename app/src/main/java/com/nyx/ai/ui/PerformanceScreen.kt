@@ -199,6 +199,11 @@ private fun TuningCard(state: NyxState, vm: NyxViewModel) {
     Card(colors = CardDefaults.cardColors(containerColor = Surface1), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionTitle("ADAPTIVE RUNTIME", "Effective values for this device and mode")
+            state.nativeStatus.timings?.let { measured ->
+                InfoRow("Last native prefill", "${measured.prefillTokens} evaluated · ${measured.reusedPromptTokens} reused · ${measured.prefillMicros / 1000.0} ms")
+                InfoRow("Last native decode", "${measured.decodedTokens} evaluated · ${measured.decodeMicros / 1000.0} ms")
+                InfoRow("Reusable KV positions", "${measured.cachedTokenPositions} token positions · not allocated bytes")
+            }
             InfoRow("Native threads", "${tuning.nativeThreads}${if (tuning.calibrated) " · calibrated" else " · heuristic"}")
             InfoRow("Autonomy concurrency", "${tuning.autonomyParallelism} worker${if (tuning.autonomyParallelism == 1) "" else "s"} maximum")
             InfoRow("Stream cadence", "${tuning.streamPublishIntervalMs} ms UI coalescing")

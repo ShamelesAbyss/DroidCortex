@@ -56,10 +56,10 @@ object CalibrationReport {
     }.toString(2)
 
     fun csv(result: CalibrationResult): String = buildString {
-        append("threads,tokens_per_second,setup_ms,generated_tokens,generation_ms,ttft_ms,process_pss_kb\n")
+        append("threads,tokens_per_second,setup_ms,generated_tokens,generation_ms,ttft_ms,process_pss_kb,prefill_tokens,prefill_us,decoded_tokens,decode_us,reused_prompt_tokens,cached_token_positions\n")
         result.samples.forEach { s ->
             append(listOf(s.threads, s.tokensPerSecond, s.loadMillis, s.generatedTokens,
-                s.generationMillis, s.ttftMillis ?: "", s.processPssKb ?: "").joinToString(","))
+                s.generationMillis, s.ttftMillis ?: "", s.processPssKb ?: "", s.prefillTokens ?: "", s.prefillMicros ?: "", s.decodedTokens ?: "", s.decodeMicros ?: "", s.reusedPromptTokens ?: "", s.cachedTokenPositions ?: "").joinToString(","))
             append('\n')
         }
     }
