@@ -253,16 +253,23 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
     private var messageObservation: Job? = null
     private val inferenceReservationLock = Any()
     private var inferenceReserved = false
+    private var calibrationReserved = false
+    private var calibrationJob: Job? = null
     @Volatile private var objectiveReservation = false
     private data class PendingWorkbenchImport(val name: String, val contentType: String, val bytes: ByteArray)
     private var pendingWorkbenchImport: PendingWorkbenchImport? = null
     private var pendingWorkbenchExport: AndroidArtifactHandoff.Selection? = null
 
     private fun reserveInference(): Boolean = synchronized(inferenceReservationLock) {
-        if (inferenceReserved || ExecutionMonitor.state.value.running) false else { inferenceReserved = true; true }
+        if (inferenceReserved || calibrationReserved || ExecutionMonitor.state.value.running) false else { inferenceReserved = true; true }
     }
 
     private fun releaseInference() = synchronized(inferenceReservationLock) { inferenceReserved = false }
+    private fun reserveCalibration(): Boolean = synchronized(inferenceReservationLock) {
+        if (inferenceReserved || calibrationReserved || ExecutionMonitor.state.value.running) false
+        else { calibrationReserved = true; true }
+    }
+    private fun releaseCalibration() = synchronized(inferenceReservationLock) { calibrationReserved = false }
 
     init {
         AutonomyRuntime.initialize(app)
@@ -582,8 +589,8 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
                 return
             }
         }
-        if (!reserveInference()) { _state.update { it.copy(error = "Another inference operation is running.") }; return }
-        viewModelScope.launch {
+        if (!reserveCalibration()) { _state.update { it.copy(error = "Another inference operation is running.") }; return }
+        calibrationJob = viewModelScope.launch {
             PerformanceController.setCalibrationRunning(true, "Calibration started…")
             try {
                 val result = CalibrationRunner(app).run { progress ->
@@ -595,7 +602,8 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(error = e.message ?: "Calibration failed.") }
                 PerformanceController.setCalibrationRunning(false, e.message ?: "Calibration failed.")
             } finally {
-                releaseInference()
+                releaseCalibration()
+                calibrationJob = null
                 if (PerformanceController.state.value.calibrationRunning) {
                     PerformanceController.setCalibrationRunning(false, PerformanceController.state.value.message)
                 }
@@ -708,6 +716,7 @@ class NyxViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun unloadNativeModel() {
+        calibrationJob?.cancel()
         if (ExecutionMonitor.state.value.running) pauseObjective()
         stopGeneration(); stopAgent(); stopWorkflow()
         viewModelScope.launch { NativeRuntime.unload() }
