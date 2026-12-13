@@ -178,7 +178,7 @@ private fun LiveStateCard(capabilities: DeviceCapabilities) {
     Card(colors = CardDefaults.cardColors(containerColor = Surface1), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             SectionTitle("OBSERVED RESOURCE STATE", "Snapshot from the most recent refresh")
-            InfoRow("Battery", "${capabilities.batteryPercent}% · ${if (capabilities.charging) "charging" else "not charging"}")
+            InfoRow("Battery", "${capabilities.batteryPercent.takeIf { it in 0..100 }?.let { "$it%" } ?: "unknown"} · ${if (capabilities.charging) "charging" else "not charging"}")
             InfoRow("Thermal", capabilities.thermalLabel)
             InfoRow("Battery saver", if (capabilities.batterySaver) "On · native thread safety ceiling active" else "Off")
             InfoRow("Memory", "${capabilities.availableRamMb} MB available of ${capabilities.totalRamMb} MB")

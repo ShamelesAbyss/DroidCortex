@@ -26,8 +26,8 @@ object CalibrationReport {
         put("maxOutputTokens", CalibrationPlanner.MAX_OUTPUT_TOKENS)
         put("warmupsPerConfiguration", 1)
         put("sampleCount", result.samples.size)
-        put("thermalStatusAtEnd", result.thermalStatus)
-        put("batteryPercentAtEnd", result.batteryPercent)
+        put("thermalStatusAtEnd", result.thermalStatus.takeIf { it in 0..6 } ?: JSONObject.NULL)
+        put("batteryPercentAtEnd", result.batteryPercent.takeIf { it in 0..100 } ?: JSONObject.NULL)
         put("chargingAtEnd", result.charging)
         put("degraded", result.degraded)
         put("definitions", JSONObject().apply {

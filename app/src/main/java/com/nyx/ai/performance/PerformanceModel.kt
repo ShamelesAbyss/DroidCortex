@@ -363,6 +363,7 @@ object CalibrationPlanner {
         activeWork: Boolean = false,
     ): CalibrationGate {
         val reason = when {
+            capabilities.batteryPercent !in 0..100 -> "Battery observation is unavailable; calibration requires a valid power-state reading."
             capabilities.batterySaver -> "Android battery saver is enabled; calibration is paused."
             !modelLoaded -> "Load a native GGUF model first; calibration measures real native inference."
             objectiveRunning -> "An objective is running. Calibrate only at an idle boundary."
