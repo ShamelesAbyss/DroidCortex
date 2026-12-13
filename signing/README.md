@@ -10,4 +10,7 @@ Production release workflows must use a protected release environment with the
 owner as reviewer and administrator bypass disabled. Ordinary qualification has
 contents:read and no production secrets. CI test keys are disposable and temporary.
 Do not run inherited NYX protected-signing/release scripts for this successor.
-Publication is not authorized. Source and test artifacts are development evidence.
+The owner has authorized v1.0.0 Genesis publication only after permanent identity
+verification. Until the public pin and protected secrets are provisioned and the
+owner-approved stable workflow passes, no public release/tag may be created.
+See docs/STABLE_RELEASE.md. Disposable identities remain test-only.

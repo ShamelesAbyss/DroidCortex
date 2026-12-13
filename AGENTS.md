@@ -12,3 +12,4 @@
 - Physical ARM64/GPU claims require real-device evidence. Record negative and missing results honestly.
 - Original NYX is historical and must not be modified by successor development.
 - Historical agent instructions are archived under docs/legacy; current owner directives take precedence.
+- Genesis is the owner-testing baseline. No feature development resumes until owner testing and the next explicit directive. No v1.0.0 tag/public release before verified permanent owner signing.

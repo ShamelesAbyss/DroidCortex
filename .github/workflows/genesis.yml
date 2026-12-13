@@ -44,6 +44,17 @@ jobs:
         run: bash tools/build_release.sh --build verification-output/ci --ci-ephemeral-signer
       - name: Verify preserved heritage and production-signing boundary
         run: python3 tools/check_genesis.py
+      - name: Test independent production APK gates using a disposable synthetic identity
+        run: python3 tools/test_stable_release.py
+      - name: Stage exact unsigned production payload and source without production credentials
+        run: python3 tools/stable_release.py stage --out "$RUNNER_TEMP/cortex-unsigned-release"
+      - name: Retain unsigned payload for later owner-approved production signing
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: cortex-unsigned-release
+          path: ${{ runner.temp }}/cortex-unsigned-release/
+          retention-days: 30
+          if-no-files-found: error
       - name: Stage disposable test APKs and provenance after artifact gates
         run: |
           mkdir -p verification-output/genesis-test

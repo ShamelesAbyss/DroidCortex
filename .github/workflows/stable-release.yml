@@ -1,0 +1,104 @@
+name: Owner-approved stable Genesis release
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact current main SHA with successful Genesis qualification
+        required: true
+        type: string
+      qualification_run:
+        description: Successful main-push Genesis qualification run ID
+        required: true
+        type: string
+      owner_backups_confirmed:
+        description: Owner confirms permanent key and tested encrypted offline backups
+        required: true
+        default: false
+        type: boolean
+      confirmation:
+        description: Enter PUBLISH_GENESIS_V1 to publish the stable owner-signed baseline
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cortex-stable-genesis
+  cancel-in-progress: false
+env:
+  CORTEX_SOURCE_SHA: ${{ inputs.source_sha }}
+  CORTEX_QUALIFICATION_RUN: ${{ inputs.qualification_run }}
+jobs:
+  preflight:
+    if: github.repository == 'ShamelesAbyss/DroidCortex' && github.ref == 'refs/heads/main' && inputs.owner_backups_confirmed && inputs.confirmation == 'PUBLISH_GENESIS_V1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact main source, public owner pin and successful qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$CORTEX_SOURCE_SHA" = "$GITHUB_SHA"
+          python3 tools/stable_release.py preflight --run-id "$CORTEX_QUALIFICATION_RUN" --out "$RUNNER_TEMP/qualification.json"
+          printf 'Owner approval will release **v1.0.0 Genesis**, source `%s`, qualification run `%s`. No disposable key fallback exists.\n' "$CORTEX_SOURCE_SHA" "$CORTEX_QUALIFICATION_RUN" >> "$GITHUB_STEP_SUMMARY"
+  publish:
+    needs: preflight
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned APK verification tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - name: Download qualified unsigned payload and complete test evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$CORTEX_SOURCE_SHA" = "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/cortex-input"
+          python3 tools/stable_release.py preflight --run-id "$CORTEX_QUALIFICATION_RUN" --out "$RUNNER_TEMP/cortex-input/qualification.json"
+          gh run download "$CORTEX_QUALIFICATION_RUN" --repo "$GITHUB_REPOSITORY" --name cortex-unsigned-release --dir "$RUNNER_TEMP/cortex-input/unsigned"
+          gh run download "$CORTEX_QUALIFICATION_RUN" --repo "$GITHUB_REPOSITORY" --name genesis-arm-translation-evidence --dir "$RUNNER_TEMP/cortex-input/android"
+          gh run download "$CORTEX_QUALIFICATION_RUN" --repo "$GITHUB_REPOSITORY" --name cortex-native-evidence --dir "$RUNNER_TEMP/cortex-input/native"
+          python3 tools/stable_release.py validate-input --inputs "$RUNNER_TEMP/cortex-input/unsigned" --run-id "$CORTEX_QUALIFICATION_RUN"
+      - name: Verify owner private entry and sign the qualified release APK
+        env:
+          CORTEX_KEYSTORE_BASE64: ${{ secrets.CORTEX_KEYSTORE_BASE64 }}
+          CORTEX_STORE_PASSWORD: ${{ secrets.CORTEX_STORE_PASSWORD }}
+          CORTEX_KEY_PASSWORD: ${{ secrets.CORTEX_KEY_PASSWORD }}
+        run: bash tools/sign_owner_release.sh "$RUNNER_TEMP/cortex-input/unsigned/unsigned.apk" "$RUNNER_TEMP/DroidCortex-v1.0.0.apk"
+      - name: Independently verify production certificate, release manifest, ABI and alignment
+        run: python3 tools/stable_release.py verify --inputs "$RUNNER_TEMP/cortex-input/unsigned" --apk "$RUNNER_TEMP/DroidCortex-v1.0.0.apk" --report "$RUNNER_TEMP/cortex-production-checks"
+      - name: Assemble complete stable delivery without debug or instrumentation APKs
+        run: python3 tools/stable_release.py package --inputs "$RUNNER_TEMP/cortex-input" --apk "$RUNNER_TEMP/DroidCortex-v1.0.0.apk" --report "$RUNNER_TEMP/cortex-production-checks" --out "$RUNNER_TEMP/cortex-stable"
+      - name: Publish the verified full stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$CORTEX_SOURCE_SHA"
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'A v1.0.0 release already exists; refusing to overwrite.' >&2; exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.0.0" >/dev/null 2>&1; then
+            echo 'A v1.0.0 tag already exists; refusing to retarget it.' >&2; exit 1
+          fi
+          gh release create v1.0.0 "$RUNNER_TEMP/cortex-stable/"* --repo "$GITHUB_REPOSITORY" \
+            --target "$CORTEX_SOURCE_SHA" --title 'DroidCortex v1.0.0 | Genesis' \
+            --notes-file RELEASE_NOTES_v1.0.0.md --draft --prerelease=false
+          gh release edit v1.0.0 --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest

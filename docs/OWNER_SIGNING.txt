@@ -96,8 +96,8 @@ erasure on an SSD, which is why the restore location must be on encrypted storag
 
 4. Provision GitHub only after a separate owner-approved environment review
 
-The owner creates/reviews the successor's protected release environment with required
-review and administrator bypass disabled. No agent creates or modifies it now.
+The protected release environment is prepared. The owner reviews its required
+reviewer, main-only policy and disabled administrator bypass before provisioning.
 If owner-local signing is sufficient, keep the production keystore off CI entirely.
 If protected CI signing is explicitly approved, the owner personally supplies the
 environment-scoped keystore and passwords directly through an approved local tool
@@ -106,7 +106,8 @@ command-line --body values, artifacts or an agent workspace. GitHub is an automa
 copy, never the only backup. Public certificate pinning and fail-closed verification
 must be implemented before signing a release.
 
-No publication, tag or application-ID change is authorized by these instructions.
+These setup commands do not create a tag or publish a release. Stable publication
+uses the separately owner-approved workflow documented in docs/STABLE_RELEASE.md.
 
 References:
 https://developer.android.com/studio/publish/app-signing
@@ -118,3 +119,21 @@ CORTEX_KEYSTORE_BASE64, CORTEX_STORE_PASSWORD, CORTEX_KEY_PASSWORD.
 Certificate alias: droidcortex-release. Only the public certificate hash belongs in
 signing/production-certificate.sha256. The protected diagnostic requires the literal
 VERIFY_OWNER_IDENTITY and owner environment review; it makes no APK or release.
+
+Owner-only provisioning commands (run personally, never through an agent):
+Authenticate your own trusted GitHub CLI installation, then pipe the existing key
+directly to the protected environment. This command prints no key/Base64 and
+writes no extra plaintext file. Do not run it in a logged/transcribed session.
+
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($cortexStore)) | `
+    gh secret set CORTEX_KEYSTORE_BASE64 --repo ShamelesAbyss/DroidCortex --env release
+if ($LASTEXITCODE -ne 0) { throw 'Protected keystore provisioning failed.' }
+gh secret set CORTEX_STORE_PASSWORD --repo ShamelesAbyss/DroidCortex --env release
+if ($LASTEXITCODE -ne 0) { throw 'Protected store password provisioning failed.' }
+gh secret set CORTEX_KEY_PASSWORD --repo ShamelesAbyss/DroidCortex --env release
+if ($LASTEXITCODE -ne 0) { throw 'Protected key password provisioning failed.' }
+
+Enter each password in GitHub CLI's interactive hidden prompt. Never pass it as a
+command-line argument. Provide only the public DER certificate SHA-256 to commit
+the public pin. After that exact main commit qualifies, approve the protected
+identity diagnostic, then the stable v1.0.0 workflow with tested backups confirmed.

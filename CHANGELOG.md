@@ -1,9 +1,13 @@
-# DroidCortex v1.0.0 — Genesis development candidate
+# DroidCortex v1.0.0 — Genesis baseline
 
 Application ID com.droidcortex.ai, versionCode 1. New install alongside NYX.
 Toolchain pins and ARM64/16 KiB requirements are retained. Build disposable test
 artifacts with `bash tools/build_release.sh --build NEW_OUT --ci-ephemeral-signer`.
-No production key is configured. See docs/GENESIS.md for current evidence.
+The qualified Cortex Engine branch and newer branding are integrated with complete
+history. Stable publication is authorized only after permanent owner identity
+verification and protected review. Production APK/source/provenance/evidence and
+SHA-256 manifests are prepared by the stable release workflow, which excludes debug
+and instrumentation APKs. See RELEASE_NOTES_v1.0.0.md and docs/STABLE_RELEASE.md.
 
 ## Inherited NYX history (not current product acceptance)
 

@@ -44,7 +44,7 @@ def production_signer(root):
     if not pin.is_file():
         raise CheckError("Owner production certificate is not configured; use explicit disposable CI verification only")
     value = pin.read_text().strip().lower()
-    if not re.fullmatch(r"[0-9a-f]{64}", value) or value == ESTABLISHED_SIGNER:
+    if not re.fullmatch(r"[0-9a-f]{64}", value) or value in {ESTABLISHED_SIGNER, "0" * 64}:
         raise CheckError("Invalid owner production certificate pin")
     return value
 WRAPPER_SHA256 = "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13"
